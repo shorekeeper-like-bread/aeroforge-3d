@@ -5,6 +5,9 @@
 
 **[Try it in your browser](https://shorekeeper-like-bread.github.io/aeroforge-3d/)**: a desktop computer with a graphics card and a keyboard is best.
 
+**[Download it for Windows](https://github.com/shorekeeper-like-bread/aeroforge-3d/releases/latest)**: an installer or a single portable file, works offline. The files are not
+signed, so SmartScreen may warn at the first start: *More info*, then *Run anyway*. How it is built: [desktop/README.md](desktop/README.md).
+
 ![Flying the drone through the procedural city](docs/images/flight.webp)
 
 | Build and wire it | Write its firmware |
