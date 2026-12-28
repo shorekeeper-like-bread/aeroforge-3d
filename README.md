@@ -187,3 +187,7 @@ Results and the findings of each review are in [PROGRESS.md](PROGRESS.md), the d
 * A program that allocates memory without end can exhaust the browser tab before the watchdog acts.
 * Promises in firmware do not settle while memory is shared; do not use `async`.
 * The ToF rangefinder sees 8 m. Without GPS, a drone above that has no position and drifts with the wind.
+
+## License
+
+[Apache License 2.0](LICENSE).
