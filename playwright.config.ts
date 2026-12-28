@@ -17,10 +17,13 @@ export default defineConfig({
       args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=default', '--enable-unsafe-swiftshader'],
     },
   },
-  webServer: {
-    command: `npx vite preview --port ${PORT} --strictPort`,
-    port: PORT,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  // The packaged app brings its own files.
+  ...(!process.env['AEROFORGE_EXE'] && {
+    webServer: {
+      command: `npx vite preview --port ${PORT} --strictPort`,
+      port: PORT,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+  }),
 });

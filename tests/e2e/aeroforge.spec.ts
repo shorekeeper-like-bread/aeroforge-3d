@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { TEL } from '../../src/engine/sim/telemetry.ts';
+import { HOME, expect, test } from './studio.ts';
 
 /** The whole studio in a real browser with WebGL, run on the production build. Every test starts with empty storage. */
 
@@ -41,7 +41,7 @@ const openArena = async (page: Page): Promise<void> => {
 };
 
 const preset = async (page: Page, name: RegExp): Promise<void> => {
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(page.getByTestId('hud')).toBeVisible();
   await page.getByRole('button', { name }).first().click();
 };
@@ -73,7 +73,7 @@ const colours = async (page: Page, target: ReturnType<Page['locator']>): Promise
 };
 
 test('all three workspaces draw without a console or shader error', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(page.getByTestId('hud')).toBeVisible();
   await expect.poll(async () => (await stats(page)).calls).toBeGreaterThan(5);
   expect(await colours(page, page.getByTestId('bench-view'))).toBeGreaterThan(500);
@@ -254,7 +254,7 @@ test('workspaces and cities leave nothing behind', async ({ page, browser }) => 
   const cdp: CDPSession = await browser.newBrowserCDPSession();
   const threads = async (): Promise<number> => (await cdp.send('Target.getTargets', { filter: [{ type: 'worker' }] })).targetInfos.length;
   const memory = () => page.evaluate(() => ({ ...window.__aeroforge!.memory }));
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(page.getByTestId('hud')).toBeVisible();
   const round = async (): Promise<void> => {
     await tab(page, 'firmware').click();

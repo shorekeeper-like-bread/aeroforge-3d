@@ -185,3 +185,22 @@ Open, known and documented:
 * Promises in firmware do not settle while memory is shared.
 * Template 03 keeps driving the motors upside down after a failure that no controller survives.
 * The build contains the TypeScript worker of Monaco twice (6.9 MB each); only one is loaded.
+
+## Windows app
+
+`desktop/` packages the web build with Electron 45.8.2 as an installer and as a portable file. Checked on the packaged
+program, not on a development run:
+
+| Check | Result |
+| --- | --- |
+| End-to-end tests on `win-unpacked/AEROFORGE-3D.exe` | 5/5, no console errors |
+| Shared memory (`crossOriginIsolated`) | on |
+| Access to Node from the page | none |
+| `fetch`, WebSocket, pop-up and navigation to another address, `file://` | all blocked |
+| First picture after the start | about 2 s; portable about 12 s, because it unpacks itself |
+| Page crash | dialog appears, *Restart* brings the studio back |
+| Second start of the program while it runs | leaves again |
+| Drone after closing and opening | kept |
+| Installer | installs in 16 s with both shortcuts, the installed program runs, uninstalling removes program and shortcuts |
+
+Not checked: another computer, a computer without a separate graphics card, the SmartScreen warning itself.

@@ -201,3 +201,11 @@ The arena must stay below 150 draw calls including shadow, reflection, bloom and
   minimum to its maximum, so a spike of one record stays visible. The motor chart reads the FC pin that the motor is wired to:
   a swapped wire is visible as such.
 * The CSV holds every record of the ring. The oldest 100 records are left out because the simulation keeps writing meanwhile.
+
+## 12. Windows app
+
+`desktop/` wraps the unchanged web build in Electron. It has a `package.json` of its own, so the web app and its CI never install
+Electron. The files are served as `app://studio/` with the isolation headers, therefore simulation and firmware share memory as
+they do in the browser. The page has no access to Node, and a content policy plus a request filter keep every request inside the
+package. If the page dies, for example because a program used up the memory, a dialog offers to restart it. `npm run desktop:test` runs the
+end-to-end tests against the packaged program. Details: [desktop/README.md](../desktop/README.md).

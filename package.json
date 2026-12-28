@@ -10,12 +10,14 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/engine/firmware/templates",
-    "lint": "oxlint --deny-warnings src tests scripts",
+    "lint": "oxlint --deny-warnings src tests scripts desktop/main.mjs desktop/icon.mjs",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e",
+    "desktop": "npm run build && npm run pack --prefix desktop",
+    "desktop:test": "node scripts/desktopTest.ts",
     "docs:catalog": "node scripts/genCatalogDoc.ts"
   },
   "dependencies": {

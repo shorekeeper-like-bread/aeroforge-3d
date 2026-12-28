@@ -1,0 +1,18 @@
+{
+  "name": "aeroforge-3d",
+  "productName": "AEROFORGE-3D",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Drone engineering studio: workbench, firmware and flight arena",
+  "author": "AEROFORGE-3D",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
