@@ -1,5 +1,6 @@
 # AEROFORGE-3D
 
+[![CI](https://github.com/shorekeeper-like-bread/aeroforge-3d/actions/workflows/ci.yml/badge.svg)](https://github.com/shorekeeper-like-bread/aeroforge-3d/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live_demo-open-2ea44f)](https://shorekeeper-like-bread.github.io/aeroforge-3d/)
 
 **[Try it in your browser](https://shorekeeper-like-bread.github.io/aeroforge-3d/)**: a desktop computer with a graphics card and a keyboard is best.
