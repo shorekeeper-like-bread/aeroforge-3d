@@ -1,0 +1,2 @@
+# Git for Windows would otherwise check files out with CRLF, which the tests do not expect.
+* text=auto eol=lf
