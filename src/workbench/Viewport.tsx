@@ -9,6 +9,7 @@ import { getHost, hostProblem } from '../engine/renderer/host.ts';
 import type { DroneBuild } from '../engine/workbench/build.ts';
 import { NET_STYLE, netClass, wireClass } from '../engine/workbench/netStyle.ts';
 import { wiresAt } from '../engine/workbench/wiring.ts';
+import { t } from '../i18n/index.ts';
 import { actions } from './actions.ts';
 import { bench, useBench } from './benchStore.ts';
 import { BenchToolbar } from './BenchToolbar.tsx';
@@ -18,7 +19,7 @@ import { Swatch } from './WiringPanels.tsx';
 
 const HoverText = ({ build, what }: { build: DroneBuild; what: Hover }) => {
   switch (what.kind) {
-    case 'part': return <><b className="font-medium text-ink-100">{partName(build, what.id)}</b><br />{what.id === 'frame' ? 'Frame' : mountLabel(build, what.id)}</>;
+    case 'part': return <><b className="font-medium text-ink-100">{partName(build, what.id)}</b><br />{what.id === 'frame' ? t('Frame') : mountLabel(build, what.id)}</>;
     case 'socket':
       return (
         <>
@@ -31,7 +32,9 @@ const HoverText = ({ build, what }: { build: DroneBuild; what: Hover }) => {
       return (
         <>
           <span className="flex items-center gap-2 font-medium text-ink-100"><Swatch net={netClass(what.net)} />{padName(what.ref)}</span>
-          {netName(what.net)}{list.length > 0 ? `, wired to ${list.map((w) => padName(w.other)).join(', ')}` : ', open'}
+          {list.length > 0
+            ? t('{net}, wired to {pads}', { net: netName(what.net), pads: list.map((w) => padName(w.other)).join(', ') })
+            : t('{net}, open', { net: netName(what.net) })}
         </>
       );
     }
@@ -67,11 +70,11 @@ const HoverCard = () => {
 const Hint = () => {
   const { pending, drawing, mode, selection, wire } = useBench();
   const text = pending
-    ? 'Choose a mount. Esc cancels.'
+    ? t('Choose a mount. Esc cancels.')
     : drawing
-      ? `Wire from ${padName(drawing)}: click the pad it goes to. Esc cancels.`
+      ? t('Wire from {pad}: click the pad it goes to. Esc cancels.', { pad: padName(drawing) })
       : mode === 'wire' && !selection && !wire
-        ? 'Drag from pad to pad to add a wire. Click a wire to move its ends.'
+        ? t('Drag from pad to pad to add a wire. Click a wire to move its ends.')
         : null;
   if (!text) return null;
   return <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-ink-950/85 px-3 py-1 whitespace-nowrap text-ink-200">{text}</p>;
@@ -185,8 +188,8 @@ export const Viewport = () => {
         />
         {failed && (
           <div role="alert" className="absolute inset-0 grid place-content-center gap-1 p-6 text-center">
-            <p className="eyebrow">The 3D view could not start</p>
-            <p className="text-ink-300">AEROFORGE-3D needs WebGL 2. {failed}</p>
+            <p className="eyebrow">{t('The 3D view could not start')}</p>
+            <p className="text-ink-300">{t('AEROFORGE-3D needs WebGL 2. {reason}', { reason: failed })}</p>
           </div>
         )}
         <HoverCard />

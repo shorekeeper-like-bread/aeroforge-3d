@@ -5,6 +5,7 @@ import { clearSerial } from '../app/serial.ts';
 import { ArenaScene } from '../engine/renderer/arenaScene.ts';
 import { getHost, hostProblem } from '../engine/renderer/host.ts';
 import { TEL_HZ } from '../engine/sim/telemetry.ts';
+import { t } from '../i18n/index.ts';
 import { Console } from '../ide/Drawer.tsx';
 import { Button, IconButton } from '../ui/controls.tsx';
 import { useRovingFocus } from '../ui/roving.ts';
@@ -21,7 +22,7 @@ import { Osd } from './osd.ts';
 import { AirPanel, FaultPanel, ViewPanel } from './panels.tsx';
 import { DroneSound } from './sound.ts';
 
-const TABS: readonly { id: PanelTab; label: string }[] = [{ id: 'fly', label: 'Fly' }, { id: 'view', label: 'View' }, { id: 'air', label: 'Weather' }, { id: 'faults', label: 'Faults' }];
+const TABS: readonly { id: PanelTab; label: string }[] = [{ id: 'fly', label: t('Fly') }, { id: 'view', label: t('View') }, { id: 'air', label: t('Weather') }, { id: 'faults', label: t('Faults') }];
 const BODY: Record<PanelTab, () => React.ReactNode> = { fly: () => <FlyPanel />, view: () => <ViewPanel />, air: () => <AirPanel />, faults: () => <FaultPanel /> };
 
 const Panel = () => {
@@ -29,8 +30,8 @@ const Panel = () => {
   const tabs = useRef<HTMLDivElement>(null);
   useRovingFocus(tabs);
   return (
-    <aside aria-label="Settings of the arena" className="flex w-76 shrink-0 flex-col border-l border-ink-700 bg-ink-900 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20">
-      <div ref={tabs} role="tablist" aria-label="Settings" focusgroup="tablist nomemory" className="flex h-9 shrink-0 items-stretch border-b border-ink-700 bg-ink-950">
+    <aside aria-label={t('Settings of the arena')} className="flex w-76 shrink-0 flex-col border-l border-ink-700 bg-ink-900 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20">
+      <div ref={tabs} role="tablist" aria-label={t('Settings')} focusgroup="tablist nomemory" className="flex h-9 shrink-0 items-stretch border-b border-ink-700 bg-ink-950">
         {TABS.map((t) => (
           <button key={t.id} id={`arena-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} focusgroupstart={tab === t.id ? '' : undefined} className="tab tab-small" onClick={() => arena.setTab(t.id)}>{t.label}</button>
         ))}
@@ -42,7 +43,7 @@ const Panel = () => {
   );
 };
 
-const OUTPUTS: readonly { id: DrawerTab; label: string }[] = [{ id: 'blackbox', label: 'Blackbox' }, { id: 'serial', label: 'Serial console' }];
+const OUTPUTS: readonly { id: DrawerTab; label: string }[] = [{ id: 'blackbox', label: 'Blackbox' }, { id: 'serial', label: t('Serial console') }];
 
 /** Under the time line: charts of the flight, and what the program writes. */
 const Output = () => {
@@ -52,13 +53,13 @@ const Output = () => {
   return (
     <div className="flex h-full min-h-0 flex-col bg-ink-900">
       <div className="flex h-8 shrink-0 items-stretch border-y border-ink-700 bg-ink-950 pr-1">
-        <div ref={tabs} role="tablist" aria-label="Records" focusgroup="tablist nomemory" className="flex flex-1">
+        <div ref={tabs} role="tablist" aria-label={t('Records')} focusgroup="tablist nomemory" className="flex flex-1">
           {OUTPUTS.map((t) => (
             <button key={t.id} id={`record-${t.id}`} type="button" role="tab" aria-selected={output === t.id} focusgroupstart={output === t.id ? '' : undefined} className="tab tab-small" onClick={() => arena.setOutput(t.id)}>{t.label}</button>
           ))}
         </div>
-        {output === 'serial' && <IconButton icon="trash" label="Clear the console" className="!size-7 self-center" onClick={clearSerial} />}
-        <IconButton icon="close" label="Close" className="!size-7 self-center" onClick={arena.toggleDrawer} />
+        {output === 'serial' && <IconButton icon="trash" label={t('Clear the console')} className="!size-7 self-center" onClick={clearSerial} />}
+        <IconButton icon="close" label={t('Close')} className="!size-7 self-center" onClick={arena.toggleDrawer} />
       </div>
       <div role="tabpanel" aria-labelledby="record-blackbox" hidden={output !== 'blackbox'} className="min-h-0 flex-1">{output === 'blackbox' && <Blackbox />}</div>
       <div role="tabpanel" aria-labelledby="record-serial" hidden={output !== 'serial'} className="min-h-0 flex-1">{output === 'serial' && <Console />}</div>
@@ -73,7 +74,7 @@ const Sticks = () => {
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-between [&>*]:pointer-events-auto [&>*]:w-34 [&>*]:rounded-lg [&>*]:bg-ink-950/70 [&>*]:p-1.5">
       <StickPad
-        label="Throttle and yaw" off={off} x={sticks.yaw} y={sticks.throttle * 2 - 1}
+        label={t('Throttle and yaw')} off={off} x={sticks.yaw} y={sticks.throttle * 2 - 1}
         onMove={(x, y) => {
           pilot.hold('yaw', x);
           pilot.hold('throttle', (y + 1) / 2);
@@ -84,7 +85,7 @@ const Sticks = () => {
         }}
       />
       <StickPad
-        label="Pitch and roll" off={off} x={sticks.roll} y={-sticks.pitch}
+        label={t('Pitch and roll')} off={off} x={sticks.roll} y={-sticks.pitch}
         onMove={(x, y) => {
           pilot.hold('roll', x);
           pilot.hold('pitch', -y);
@@ -106,15 +107,15 @@ const Curtain = () => {
   if (status === 'broken') {
     return (
       <div role="alert" className="absolute inset-0 grid place-content-center justify-items-center gap-2 bg-ink-950/85 p-6 text-center">
-        <p className="eyebrow">The simulation has stopped</p>
+        <p className="eyebrow">{t('The simulation has stopped')}</p>
         <p className="max-w-md text-ink-300">{problem}</p>
-        <Button onClick={arena.retry}>Try again</Button>
+        <Button onClick={arena.retry}>{t('Try again')}</Button>
       </div>
     );
   }
   return (
     <div className={`absolute inset-0 grid place-content-center text-center ${status === 'building' ? 'bg-ink-900' : ''}`}>
-      <p className="rounded-lg bg-ink-950/80 px-4 py-2 text-ink-200">{status === 'building' ? 'Building the city…' : 'Starting the flight…'}</p>
+      <p className="rounded-lg bg-ink-950/80 px-4 py-2 text-ink-200">{status === 'building' ? t('Building the city…') : t('Starting the flight…')}</p>
     </div>
   );
 };
@@ -185,13 +186,13 @@ export const Arena = () => {
   return (
     <div className="flex h-full flex-col" data-testid="arena" onClick={giveBack}>
       <div className="relative flex min-h-0 flex-1" style={drawer ? { flex: `${1 - height} 1 0` } : undefined}>
-        <div ref={view} tabIndex={-1} role="group" aria-label={`Flight of ${drone}`} className="relative min-w-0 flex-1 overflow-hidden bg-ink-900 outline-none select-none">
+        <div ref={view} tabIndex={-1} role="group" aria-label={t('Flight of {name}', { name: drone })} className="relative min-w-0 flex-1 overflow-hidden bg-ink-900 outline-none select-none">
           <div ref={box} data-testid="arena-view" className="absolute inset-0" />
           <canvas ref={screen} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
           {failed !== null ? (
             <div role="alert" className="absolute inset-0 grid place-content-center gap-1 p-6 text-center">
-              <p className="eyebrow">The 3D view could not start</p>
-              <p className="text-ink-300">AEROFORGE-3D needs WebGL 2. {failed}</p>
+              <p className="eyebrow">{t('The 3D view could not start')}</p>
+              <p className="text-ink-300">{t('AEROFORGE-3D needs WebGL 2. {reason}', { reason: failed })}</p>
             </div>
           ) : (
             <>
@@ -206,7 +207,7 @@ export const Arena = () => {
         </div>
         {panel && <Panel />}
       </div>
-      {drawer && <Splitter label="Height of the 3D view" axis="y" value={1 - height} min={0.25} max={0.8} stops={[0.4, 0.6, 0.75]} onChange={(v) => arena.setDrawerHeight(1 - v)} />}
+      {drawer && <Splitter label={t('Height of the 3D view')} axis="y" value={1 - height} min={0.25} max={0.8} stops={[0.4, 0.6, 0.75]} onChange={(v) => arena.setDrawerHeight(1 - v)} />}
       <Transport />
       {drawer && <div className="min-h-0" style={{ flex: `${height} 1 0` }}><Output /></div>}
     </div>

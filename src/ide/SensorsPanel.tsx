@@ -3,6 +3,7 @@ import { useBuild } from '../app/buildStore.ts';
 import type { RigMode } from '../engine/physics/testRig.ts';
 import { TEL } from '../engine/sim/telemetry.ts';
 import { AXIS_COLOR } from '../engine/workbench/axes.ts';
+import { t } from '../i18n/index.ts';
 import { Button, Slider } from '../ui/controls.tsx';
 import type { Hand } from './standStore.ts';
 import { stand, useStand } from './standStore.ts';
@@ -11,11 +12,11 @@ import { StripChart } from './StripChart.tsx';
 
 const DEG = 180 / Math.PI;
 const AXES = ['roll', 'pitch', 'yaw'] as const;
-const NAME = { roll: 'Roll', pitch: 'Pitch', yaw: 'Yaw' } as const;
+const NAME = { roll: t('Roll'), pitch: t('Pitch'), yaw: t('Yaw') } as const;
 
 const GYRO: readonly StripLine[] = AXES.map((a, i) => ({ label: NAME[a], color: AXIS_COLOR[a], slot: TEL.gyro + i, factor: DEG }));
 /** The colour of an axis is the colour of the rotation about it. */
-const ACCEL: readonly StripLine[] = (['Forward', 'Right', 'Down'] as const).map((label, i) => ({ label, color: AXIS_COLOR[AXES[i]!], slot: TEL.accel + i, factor: 1 / 9.80665 }));
+const ACCEL: readonly StripLine[] = ([t('Forward'), t('Right'), t('Down')] as const).map((label, i) => ({ label, color: AXIS_COLOR[AXES[i]!], slot: TEL.accel + i, factor: 1 / 9.80665 }));
 const GYRO_RANGES = [10, 50, 100, 200, 500, 1000, 2000];
 const ACCEL_RANGES = [2, 4, 8, 16];
 
@@ -59,8 +60,8 @@ const Tilt = () => {
   if (free.length === 0) {
     return (
       <div className="grid justify-items-start gap-2">
-        <p className="text-ink-300">The clamp holds the drone level.</p>
-        <Button small onClick={() => stand.setRig('tether')}>Use the 3-axis stand</Button>
+        <p className="text-ink-300">{t('The clamp holds the drone level.')}</p>
+        <Button small onClick={() => stand.setRig('tether')}>{t('Use the 3-axis stand')}</Button>
       </div>
     );
   }
@@ -74,7 +75,7 @@ const Tilt = () => {
       {free.map((a) => (
         <Slider key={a} label={NAME[a]} centred off={testing} min={-LIMIT[a]} max={LIMIT[a]} step={1} value={hand ? Math.round(hand[a] * DEG) : now[a]} format={(v) => degrees(v / DEG)} onChange={(v) => set(a, v)} />
       ))}
-      <Button small off={!hand} className="mt-1" title={armed ? 'The program takes over' : 'The stand keeps this attitude until the drone is armed'} onClick={stand.letGo}>Let go</Button>
+      <Button small off={!hand} className="mt-1" title={armed ? t('The program takes over') : t('The stand keeps this attitude until the drone is armed')} onClick={stand.letGo}>{t('Let go')}</Button>
     </div>
   );
 };
@@ -89,15 +90,15 @@ export const SensorsPanel = () => {
         <Tilt />
         <div>
           <table className="w-full">
-            <caption className="sr-only">Attitude in degrees</caption>
+            <caption className="sr-only">{t('Attitude in degrees')}</caption>
             <thead>
               <tr className="text-right text-[13px] text-ink-400 [&>th]:font-normal">
-                <th scope="col" className="text-left">Attitude</th>
+                <th scope="col" className="text-left">{t('Attitude')}</th>
                 {AXES.map((a) => <th key={a} scope="col">{NAME[a]}</th>)}
               </tr>
             </thead>
             <tbody>
-              {([['True', TEL.att], ['Program believes', TEL.est], ['Program wants', TEL.set]] as const).map(([label, slot]) => (
+              {([[t('True'), TEL.att], [t('Program believes'), TEL.est], [t('Program wants'), TEL.set]] as const).map(([label, slot]) => (
                 <tr key={label}>
                   <th scope="row" className="text-left font-normal text-ink-300">{label}</th>
                   {AXES.map((a, i) => <Angle key={a} at={slot + i} />)}
@@ -106,14 +107,14 @@ export const SensorsPanel = () => {
             </tbody>
           </table>
           <dl className="mt-2 border-t border-ink-700 pt-2">
-            {(fc?.hasBaro || circuit.devices.baro?.ok) && <Fact label="Barometer" title="Height above the place where the drone was switched on" text={(r) => `${r[TEL.baroAlt]!.toFixed(2)} m`} />}
-            {circuit.devices.gps?.ok && <Fact label="GPS" title="Satellites in use, and the accuracy they allow (HDOP, small is good)" text={(r) => (r[TEL.gpsSats]! > 0 ? `${r[TEL.gpsSats]!} satellites, ${r[TEL.gpsHdop]!.toFixed(1)}` : 'searching')} />}
-            <Fact label="Vibration" title="How strongly the propellers shake the gyro" text={(r) => r[TEL.vibration]!.toFixed(2)} />
+            {(fc?.hasBaro || circuit.devices.baro?.ok) && <Fact label={t('Barometer')} title={t('Height above the place where the drone was switched on')} text={(r) => `${r[TEL.baroAlt]!.toFixed(2)} m`} />}
+            {circuit.devices.gps?.ok && <Fact label="GPS" title={t('Satellites in use, and the accuracy they allow (HDOP, small is good)')} text={(r) => (r[TEL.gpsSats]! > 0 ? t('{n} satellites, {hdop}', { n: r[TEL.gpsSats]!, hdop: r[TEL.gpsHdop]!.toFixed(1) }) : t('searching'))} />}
+            <Fact label={t('Vibration')} title={t('How strongly the propellers shake the gyro')} text={(r) => r[TEL.vibration]!.toFixed(2)} />
           </dl>
         </div>
       </div>
-      <StripChart title="Gyro" unit="°/s" lines={GYRO} ranges={GYRO_RANGES} digits={1} />
-      <StripChart title="Accelerometer" unit="g" lines={ACCEL} ranges={ACCEL_RANGES} digits={2} />
+      <StripChart title={t('Gyro')} unit="°/s" lines={GYRO} ranges={GYRO_RANGES} digits={1} />
+      <StripChart title={t('Accelerometer')} unit="g" lines={ACCEL} ranges={ACCEL_RANGES} digits={2} />
     </div>
   );
 };

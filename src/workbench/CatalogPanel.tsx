@@ -4,6 +4,7 @@ import { CATALOG, GROUPS, getFrame } from '../engine/catalog/registry.ts';
 import type { CatalogGroup, ComponentSpec } from '../engine/catalog/types.ts';
 import type { DroneBuild } from '../engine/workbench/build.ts';
 import { PRESETS } from '../engine/workbench/presets.ts';
+import { t } from '../i18n/index.ts';
 import { Icon } from '../ui/icons.tsx';
 import { actions } from './actions.ts';
 import { bench, useBench } from './benchStore.ts';
@@ -37,7 +38,7 @@ const Card = ({ spec, count }: { spec: ComponentSpec; count: number }) => {
         draggable={!isFrame}
         aria-pressed={isFrame ? undefined : picked}
         aria-current={isFrame && count > 0 ? 'true' : undefined}
-        title={spec.summary}
+        title={t(spec.summary)}
         onClick={() => (isFrame ? actions.frame(spec.id) : bench.pick(spec.id))}
         onDragStart={(e) => {
           e.dataTransfer.setData(DRAG_TYPE, spec.id);
@@ -55,7 +56,7 @@ const Card = ({ spec, count }: { spec: ComponentSpec; count: number }) => {
         {count > 0 && (
           <span className="shrink-0 pr-1 text-[13px] tabular-nums text-ok">
             {isFrame ? <Icon name="check" /> : `×${count}`}
-            <span className="sr-only"> installed</span>
+            <span className="sr-only"> {t('installed')}</span>
           </span>
         )}
       </button>
@@ -69,7 +70,7 @@ export const CatalogPanel = () => {
   const [open, setOpen] = useState<CatalogGroup | null>('motors');
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const found = useMemo(
-    () => (words.length ? CATALOG.filter((c) => words.every((w) => `${c.name} ${c.summary} ${c.kind} ${cardLine(c)}`.toLowerCase().includes(w))) : null),
+    () => (words.length ? CATALOG.filter((c) => words.every((w) => `${c.name} ${c.summary} ${t(c.summary)} ${c.kind} ${cardLine(c)}`.toLowerCase().includes(w))) : null),
     // The query string stands for the word list.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [query],
@@ -77,15 +78,15 @@ export const CatalogPanel = () => {
   const used = (id: string): number => (build.frameId === id ? 1 : build.parts.filter((p) => p.componentId === id).length);
 
   return (
-    <aside aria-label="Parts" className="flex min-h-0 flex-col border-ink-700 bg-ink-900 max-lg:order-3 max-lg:shrink-0 max-lg:border-t lg:border-r">
+    <aside aria-label={t('Parts')} className="flex min-h-0 flex-col border-ink-700 bg-ink-900 max-lg:order-3 max-lg:shrink-0 max-lg:border-t lg:border-r">
       <div className="border-b border-ink-700 px-4 py-3">
-        <h2 className="eyebrow mb-2">Starter builds</h2>
+        <h2 className="eyebrow mb-2">{t('Starter builds')}</h2>
         <ul className="grid grid-cols-2 gap-1.5">
           {PRESETS.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
-                title={p.blurb}
+                title={t(p.blurb)}
                 onClick={() => actions.preset(p)}
                 className="flex h-full w-full flex-col items-start rounded-md border border-ink-700 bg-ink-850 px-2.5 py-1.5 text-left leading-tight text-ink-100 [@media(hover:hover)]:hover:border-ink-500"
               >
@@ -97,9 +98,9 @@ export const CatalogPanel = () => {
       </div>
       <div className="border-b border-ink-700 px-4 py-3">
         <label className="relative block">
-          <span className="sr-only">Search parts</span>
+          <span className="sr-only">{t('Search parts')}</span>
           <Icon name="search" className="pointer-events-none absolute top-2 left-2.5 text-ink-400" />
-          <input type="search" className="field pl-8" placeholder={`Search ${CATALOG.length} parts`} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <input type="search" className="field pl-8" placeholder={t('Search {count} parts', { count: CATALOG.length })} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         </label>
       </div>
       <div className="px-2 py-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
@@ -107,7 +108,7 @@ export const CatalogPanel = () => {
           found.length ? (
             <ul>{found.map((c) => <Card key={c.id} spec={c} count={used(c.id)} />)}</ul>
           ) : (
-            <p className="px-2 py-4 text-ink-400">No part matches “{query}”. Try a size, a KV rating or a sensor name.</p>
+            <p className="px-2 py-4 text-ink-400">{t('No part matches “{query}”. Try a size, a KV rating or a sensor name.', { query })}</p>
           )
         ) : (
           GROUPS.map((g) => {

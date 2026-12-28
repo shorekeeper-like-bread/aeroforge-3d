@@ -44,7 +44,10 @@ const packaged = base.extend<object, { browser: Browser }>({
     await page.goto('about:blank');
     const cdp = await context.newCDPSession(page);
     await cdp.send('Storage.clearDataForOrigin', { origin: 'app://studio', storageTypes: 'all' });
+    // The tests read English, whatever the language of Windows is.
+    const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.getItem('aeroforge.language') ?? localStorage.setItem('aeroforge.language', 'en')" });
     await provide(page);
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     await cdp.detach();
   },
 });

@@ -1,5 +1,6 @@
 import { programs, sourceOf, usePrograms } from '../app/programs.ts';
 import { useFirmware } from '../app/firmwareStore.ts';
+import { t } from '../i18n/index.ts';
 import type { Problem } from './ideStore.ts';
 import { ide, useIde } from './ideStore.ts';
 import { monaco } from './monaco.ts';
@@ -27,7 +28,7 @@ const modelOf = (name: string): Model => {
 const { MarkerSeverity } = monaco;
 
 /** TypeScript's advice to load the browser's or Node's types does not apply to a flight controller. */
-const plain = (message: string): string => message.replace(/ Do you need to (change your target library|install type definitions)\?[^]*$/, ' A program on the flight controller has the SDK and plain JavaScript, nothing else.');
+const plain = (message: string): string => message.replace(/ Do you need to (change your target library|install type definitions)\?[^]*$/, () => ` ${t('A program on the flight controller has the SDK and plain JavaScript, nothing else.')}`);
 
 /** The text editor of the IDE. It follows the stores and writes what the user types back into them. */
 export class CodeEditor {
@@ -40,7 +41,7 @@ export class CodeEditor {
     this.editor = monaco.editor.create(box, {
       model: null,
       theme: 'aeroforge',
-      ariaLabel: 'Program. Ctrl+M switches whether the Tab key leaves the editor.',
+      ariaLabel: t('Program. Ctrl+M switches whether the Tab key leaves the editor.'),
       automaticLayout: true,
       fontFamily: "'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace",
       fontSize: 13,

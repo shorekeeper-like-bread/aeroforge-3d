@@ -1,7 +1,7 @@
 {
   "name": "aeroforge-3d",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "3D drone hardware builder, embedded firmware IDE and procedural city flight simulator",
   "engines": {

@@ -3,6 +3,7 @@ import type { DroneModel } from '../engine/physics/droneModel.ts';
 import type { RecordRing } from '../engine/sim/telemetry.ts';
 import { FC_PHASES, TEL, TEL_HZ } from '../engine/sim/telemetry.ts';
 import { AXIS_COLOR } from '../engine/workbench/axes.ts';
+import { t } from '../i18n/index.ts';
 import { ticks } from '../ui/plot.ts';
 
 /** Charts of the flight recorder and the table it is saved as. No DOM in here. */
@@ -65,16 +66,16 @@ export const chartsFor = (model: DroneModel, plots: readonly string[]): Chart[] 
   const perMotor = (read: (i: number, pin: number) => Read): Trace[] => model.sites.map((s) => ({ label: `M${s.index + 1}`, color: SERIES[s.index % SERIES.length]!, read: read(s.index, s.pin) }));
   const axis = (id: 'roll' | 'pitch' | 'yaw', title: string, i: number): Chart => ({
     id, group: 'attitude', title, unit: '°', digits: 1, scale: id === 'yaw' ? 'yaw' : 'tilt', limits: id === 'yaw' ? () => [-180, 180] : either([10, 20, 45, 90, 180]),
-    lines: [{ label: 'Setpoint', color: SETPOINT, dash: [5, 4], read: slot(TEL.set + i, TO_DEG) }, { label: 'Actual', color: AXIS_COLOR[id], read: slot(TEL.att + i, TO_DEG) }],
+    lines: [{ label: t('Setpoint'), color: SETPOINT, dash: [5, 4], read: slot(TEL.set + i, TO_DEG) }, { label: t('Actual'), color: AXIS_COLOR[id], read: slot(TEL.att + i, TO_DEG) }],
   });
   return [
-    axis('roll', 'Roll', 0), axis('pitch', 'Pitch', 1), axis('yaw', 'Yaw', 2),
-    { id: 'motors', group: 'motors', title: 'Motor commands', unit: '%', digits: 0, scale: 'motors', limits: () => [0, 100], lines: perMotor((_, pin) => command(pin)) },
-    { id: 'volts', group: 'power', title: 'Battery voltage', unit: 'V', digits: 2, scale: 'volts', limits: (lo, hi) => (hi - lo >= 0 && hi - lo < 0.4 ? [Math.floor(lo * 2) / 2, Math.floor(lo * 2) / 2 + 1] : roundLimits(lo, hi)), lines: [{ label: 'Voltage', color: SERIES[0], read: slot(TEL.busV) }] },
-    { id: 'amps', group: 'power', title: 'Battery current', unit: 'A', digits: 1, scale: 'amps', limits: fromZero(10), lines: [{ label: 'Current', color: SERIES[1], read: slot(TEL.busA) }] },
-    { id: 'temperature', group: 'temperature', title: 'ESC temperature', unit: '°C', digits: 0, scale: 'temperature', limits: fromZero(60), lines: perMotor((i) => slot(TEL.escTemp + i)) },
+    axis('roll', t('Roll'), 0), axis('pitch', t('Pitch'), 1), axis('yaw', t('Yaw'), 2),
+    { id: 'motors', group: 'motors', title: t('Motor commands'), unit: '%', digits: 0, scale: 'motors', limits: () => [0, 100], lines: perMotor((_, pin) => command(pin)) },
+    { id: 'volts', group: 'power', title: t('Battery voltage'), unit: 'V', digits: 2, scale: 'volts', limits: (lo, hi) => (hi - lo >= 0 && hi - lo < 0.4 ? [Math.floor(lo * 2) / 2, Math.floor(lo * 2) / 2 + 1] : roundLimits(lo, hi)), lines: [{ label: t('Voltage'), color: SERIES[0], read: slot(TEL.busV) }] },
+    { id: 'amps', group: 'power', title: t('Battery current'), unit: 'A', digits: 1, scale: 'amps', limits: fromZero(10), lines: [{ label: t('Current'), color: SERIES[1], read: slot(TEL.busA) }] },
+    { id: 'temperature', group: 'temperature', title: t('ESC temperature'), unit: '°C', digits: 0, scale: 'temperature', limits: fromZero(60), lines: perMotor((i) => slot(TEL.escTemp + i)) },
     // Every channel of the program has a unit of its own, so each gets its own axis.
-    ...plots.map((name, i): Chart => ({ id: `plot-${i}`, group: 'program', title: name, unit: '', digits: 3, scale: `plot-${i}`, limits: roundLimits, lines: [{ label: 'Value', color: SERIES[i % SERIES.length]!, read: slot(TEL.plots + i) }] })),
+    ...plots.map((name, i): Chart => ({ id: `plot-${i}`, group: 'program', title: name, unit: '', digits: 3, scale: `plot-${i}`, limits: roundLimits, lines: [{ label: t('Value'), color: SERIES[i % SERIES.length]!, read: slot(TEL.plots + i) }] })),
   ];
 };
 

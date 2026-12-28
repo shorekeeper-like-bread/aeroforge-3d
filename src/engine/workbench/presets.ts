@@ -1,3 +1,4 @@
+import type { Text } from '../../i18n/index.ts';
 import type { DroneBuild, PartConfig } from './build.ts';
 import { emptyBuild, placePart } from './build.ts';
 import { getFrame } from '../catalog/registry.ts';
@@ -6,7 +7,7 @@ import { autoWire } from './autoWire.ts';
 export interface Preset {
   id: string;
   name: string;
-  blurb: string;
+  blurb: Text;
   build: DroneBuild;
 }
 

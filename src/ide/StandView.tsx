@@ -5,6 +5,7 @@ import { probe } from '../app/probe.ts';
 import { getHost, hostProblem } from '../engine/renderer/host.ts';
 import { StandScene } from '../engine/renderer/standScene.ts';
 import { TEL } from '../engine/sim/telemetry.ts';
+import { t } from '../i18n/index.ts';
 import { Button, IconButton } from '../ui/controls.tsx';
 import type { IconName } from '../ui/icons.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -12,10 +13,10 @@ import { useIde } from './ideStore.ts';
 import { isArmed, phaseOf, stand, useStand } from './standStore.ts';
 
 const PHASE: Record<ReturnType<typeof phaseOf>, { text: string; icon: IconName; tone: string; title: string }> = {
-  off: { text: 'No power', icon: 'warning', tone: 'text-warn', title: 'The flight controller gets no voltage. Check the battery and the power wires in the Workbench.' },
-  booting: { text: 'Booting', icon: 'chip', tone: 'text-ink-300', title: 'The flight controller is starting' },
-  running: { text: 'Disarmed', icon: 'check', tone: 'text-ok', title: 'The program is running, the motors are locked' },
-  halted: { text: 'Halted', icon: 'error', tone: 'text-bad', title: 'The program crashed five times in a row. Fix it and flash it again.' },
+  off: { text: t('No power'), icon: 'warning', tone: 'text-warn', title: t('The flight controller gets no voltage. Check the battery and the power wires in the Workbench.') },
+  booting: { text: t('Booting'), icon: 'chip', tone: 'text-ink-300', title: t('The flight controller is starting') },
+  running: { text: t('Disarmed'), icon: 'check', tone: 'text-ok', title: t('The program is running, the motors are locked') },
+  halted: { text: t('Halted'), icon: 'error', tone: 'text-bad', title: t('The program crashed five times in a row. Fix it and flash it again.') },
 };
 
 const Reading = ({ label, value, unit, title }: { label: string; value: string; unit: string; title?: string }) => (
@@ -37,16 +38,24 @@ export const StandStatus = () => {
   });
   const boots = useStand((s) => s.rec[TEL.boots]!);
   const model = useBuild((s) => analyse(s.build).model);
-  const look = armed ? { text: 'Armed', icon: 'bolt' as const, tone: 'text-accent', title: 'The program drives the motors' } : PHASE[phase];
+  const look = armed ? { text: t('Armed'), icon: 'bolt' as const, tone: 'text-accent', title: t('The program drives the motors') } : PHASE[phase];
+  const ms = model.fc?.watchdogMs ?? 0;
   return (
     <dl data-testid="stand-status" className="flex shrink-0 flex-wrap items-center gap-x-5 border-b border-ink-700 bg-ink-950 px-4 py-1">
       <div className="min-w-22" title={look.title}>
-        <dt className="sr-only">Flight controller</dt>
+        <dt className="sr-only">{t('Flight controller')}</dt>
         <dd className={`flex items-center gap-1.5 font-medium ${look.tone}`}><Icon name={look.icon} size={14} />{look.text}</dd>
       </div>
-      <Reading label="Battery" value={volts} unit="V" title={model.battery ? `${(Number(volts) / model.battery.cells).toFixed(2)} V per cell` : 'No battery'} />
-      <Reading label="Current" value={amps} unit="A" />
-      <Reading label="Loop" value={loop} unit="µs" title={`Time the program takes for one pass. The watchdog resets the controller above ${model.fc?.watchdogMs ?? 0} ms.${boots > 1 ? ` Started ${boots} times.` : ''}`} />
+      <Reading label={t('Battery')} value={volts} unit="V" title={model.battery ? t('{volts} V per cell', { volts: (Number(volts) / model.battery.cells).toFixed(2) }) : t('No battery')} />
+      <Reading label={t('Current')} value={amps} unit="A" />
+      <Reading
+        label={t('Loop')}
+        value={loop}
+        unit="µs"
+        title={boots > 1
+          ? t('Time the program takes for one pass. The watchdog resets the controller above {ms} ms. Started {boots} times.', { ms, boots })
+          : t('Time the program takes for one pass. The watchdog resets the controller above {ms} ms.', { ms })}
+      />
     </dl>
   );
 };
@@ -90,18 +99,18 @@ export const StandView = () => {
       <div ref={box} data-testid="stand-view" className="absolute inset-0" />
       {failed !== null && (
         <div role="alert" className="absolute inset-0 grid place-content-center gap-1 p-6 text-center">
-          <p className="eyebrow">The 3D view could not start</p>
-          <p className="text-ink-300">AEROFORGE-3D needs WebGL 2. {failed}</p>
+          <p className="eyebrow">{t('The 3D view could not start')}</p>
+          <p className="text-ink-300">{t('AEROFORGE-3D needs WebGL 2. {reason}', { reason: failed })}</p>
         </div>
       )}
-      <IconButton icon="fit" label="Reset the view" className="absolute top-2 right-2 bg-ink-950/80" onClick={() => scene.current?.look()} />
-      {hint && <p className="pointer-events-none absolute top-2 left-2 rounded-md bg-ink-950/80 px-2.5 py-0.5 text-[13px] text-ink-300">Drag the yellow ball to tilt the drone by hand</p>}
-      {status === 'starting' && <p className="absolute inset-x-0 bottom-3 text-center text-ink-300">Starting the bench…</p>}
+      <IconButton icon="fit" label={t('Reset the view')} className="absolute top-2 right-2 bg-ink-950/80" onClick={() => scene.current?.look()} />
+      {hint && <p className="pointer-events-none absolute top-2 left-2 rounded-md bg-ink-950/80 px-2.5 py-0.5 text-[13px] text-ink-300">{t('Drag the yellow ball to tilt the drone by hand')}</p>}
+      {status === 'starting' && <p className="absolute inset-x-0 bottom-3 text-center text-ink-300">{t('Starting the bench…')}</p>}
       {status === 'broken' && (
         <div role="alert" className="absolute inset-0 grid place-content-center justify-items-center gap-2 bg-ink-950/80 p-6 text-center">
-          <p className="eyebrow">The simulation has stopped</p>
+          <p className="eyebrow">{t('The simulation has stopped')}</p>
           <p className="max-w-md text-ink-300">{problem}</p>
-          <Button onClick={stand.retry}>Try again</Button>
+          <Button onClick={stand.retry}>{t('Try again')}</Button>
         </div>
       )}
     </div>

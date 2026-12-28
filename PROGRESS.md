@@ -204,3 +204,11 @@ program, not on a development run:
 | Installer | installs in 16 s with both shortcuts, the installed program runs, uninstalling removes program and shortcuts |
 
 Not checked: another computer, a computer without a separate graphics card, the SmartScreen warning itself.
+
+## 1.0.1: keys and Vietnamese
+
+* **Keys.** *W A S D* move the drone, *Q* climbs, *E* sinks, *← →* turn it and *T* arms or disarms (that was *Q*).
+* **Language.** The interface speaks English and Vietnamese; the choice is in the header and is kept. The English text is the key
+  (`src/i18n/index.ts`), so a text without a translation does not compile. Firmware, compiler messages, product names and the
+  names a program gives its charts stay English.
+* Every workspace and panel was looked at in Vietnamese at 1280 × 720 and 760 × 900, and searched for untranslated and cut-off text.

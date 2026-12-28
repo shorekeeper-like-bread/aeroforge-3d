@@ -45,6 +45,9 @@ which costs about 34 µs per tick instead of 3.
 
 A drone gets the firmware template that suits its parts until you flash your own.
 
+The interface speaks English and Vietnamese (Tiếng Việt): choose at the top, next to the name of the drone. Program code, compiler
+messages and product names stay English.
+
 ## Hardware assembly guide
 
 The bench checks every step. Green mounts fit, amber ones fit with a warning, red ones do not. The *Pre-flight check* on the

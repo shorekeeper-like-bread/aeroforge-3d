@@ -8,6 +8,7 @@ import { addWire, changeFrame, findPart, parseBuild, placePart, removePart, remo
 import { checkFit } from '../engine/workbench/compat.ts';
 import type { Preset } from '../engine/workbench/presets.ts';
 import { assignMotorPin } from '../engine/workbench/wiring.ts';
+import { t } from '../i18n/index.ts';
 import { bench, useBench } from './benchStore.ts';
 import { mountLabel, padName, wireName } from './describe.ts';
 
@@ -26,7 +27,12 @@ export const actions = {
     const old = findPart(now(), socketId);
     edit((b) => placePart(b, componentId, socketId));
     const name = getComponent(componentId).name;
-    notify(old ? `${name} replaces ${getComponent(old.componentId).name}.` : `${name} fitted: ${mountLabel(now(), socketId)}.`, 'ok');
+    notify(
+      old
+        ? t('{name} replaces {old}.', { name, old: getComponent(old.componentId).name })
+        : t('{name} fitted: {mount}.', { name, mount: mountLabel(now(), socketId) }),
+      'ok',
+    );
     // Keep going until every arm has one.
     const kind = perArm(componentId);
     const open = kind && getFrame(now().frameId).arms.some((_, i) => findPart(now(), `${kind}:${i + 1}`)?.componentId !== componentId);
@@ -46,7 +52,7 @@ export const actions = {
     }
     edit((b) => good.reduce((x, s) => placePart(x, componentId, s), b));
     useBench.setState({ pending: null, selection: good[0]!, wire: null });
-    notify(`${getComponent(componentId).name} fitted to ${good.length} of ${arms.length} arms.`, good.length === arms.length ? 'ok' : 'warn');
+    notify(t('{name} fitted to {good} of {total} arms.', { name: getComponent(componentId).name, good: good.length, total: arms.length }), good.length === arms.length ? 'ok' : 'warn');
   },
 
   canPlaceAll: (componentId: string): boolean => perArm(componentId) !== null,
@@ -57,7 +63,12 @@ export const actions = {
     edit((b) => changeFrame(b, id));
     const lost = before.parts.length - now().parts.length;
     bench.select('frame');
-    notify(lost > 0 ? `${getFrame(id).name}: ${lost} parts have no mount on it and were removed.` : `Everything moved to the ${getFrame(id).name}.`, lost > 0 ? 'warn' : 'ok');
+    notify(
+      lost > 0
+        ? t('{frame}: {count} parts have no mount on it and were removed.', { frame: getFrame(id).name, count: lost })
+        : t('Everything moved to the {frame}.', { frame: getFrame(id).name }),
+      lost > 0 ? 'warn' : 'ok',
+    );
   },
 
   remove(): void {
@@ -65,13 +76,13 @@ export const actions = {
     if (wire) {
       edit((b) => removeWire(b, wire));
       bench.selectWire(null);
-      notify('Wire removed.');
+      notify(t('Wire removed.'));
     } else if (selection && selection !== 'frame') {
       const part = findPart(now(), selection);
       if (!part) return;
       edit((b) => removePart(b, selection));
       bench.select(null);
-      notify(`${getComponent(part.componentId).name} removed, with its wires.`);
+      notify(t('{name} removed, with its wires.', { name: getComponent(part.componentId).name }));
     }
   },
 
@@ -83,13 +94,13 @@ export const actions = {
     const before = now();
     edit((x) => addWire(x, a, b));
     if (now() === before) {
-      notify('Those pads are already connected.');
+      notify(t('Those pads are already connected.'));
       return;
     }
     bench.selectWire(wireId(a, b));
     const shorted = analyse(now()).audit.circuit.shorted && !analyse(before).audit.circuit.shorted;
-    if (shorted) notify(`Sparks: ${padName(a)} to ${padName(b)} shorts the battery. The drone cannot arm.`, 'bad');
-    else notify(`Wire added: ${padName(a)} to ${padName(b)}.`, 'ok');
+    if (shorted) notify(t('Sparks: {a} to {b} shorts the battery. The drone cannot arm.', { a: padName(a), b: padName(b) }), 'bad');
+    else notify(t('Wire added: {a} to {b}.', { a: padName(a), b: padName(b) }), 'ok');
   },
 
   rewire(id: string, end: 'a' | 'b', to: PadRef): void {
@@ -98,31 +109,31 @@ export const actions = {
     edit((b) => rewire(b, id, end, to));
     const next = wireId(end === 'a' ? wire.b : wire.a, to);
     if (now().wires.some((w) => w.id === next)) bench.selectWire(next);
-    notify(`Wire moved: ${wireName({ id: next, a: end === 'a' ? to : wire.a, b: end === 'a' ? wire.b : to })}.`, 'ok');
+    notify(t('Wire moved: {wire}.', { wire: wireName({ id: next, a: end === 'a' ? to : wire.a, b: end === 'a' ? wire.b : to }) }), 'ok');
   },
 
   motorPin(motor: number, pin: number): void {
     edit((b) => assignMotorPin(b, analyse(b).audit.circuit, motor, pin));
-    notify(`Motor ${motor} now listens to FC pin ${pin}.`, pin === motor ? 'ok' : 'warn');
+    notify(t('Motor {motor} now listens to FC pin {pin}.', { motor, pin }), pin === motor ? 'ok' : 'warn');
   },
 
   autoWire(): void {
     edit(autoWire);
     useBench.setState({ wire: null });
-    notify(`Auto-wire placed ${now().wires.length} wires.`, 'ok');
+    notify(t('Auto-wire placed {count} wires.', { count: now().wires.length }), 'ok');
   },
 
   clearWires(): void {
     edit((b) => (b.wires.length ? { ...b, wires: [] } : b));
     useBench.setState({ wire: null });
-    notify('All wires removed.');
+    notify(t('All wires removed.'));
   },
 
   preset(p: Preset): void {
     edit(() => p.build);
     useBench.setState({ pending: null, selection: null, wire: null });
     bench.look('iso');
-    notify(`${p.name} loaded. Undo brings your build back.`, 'ok');
+    notify(t('{name} loaded. Undo brings your build back.', { name: p.name }), 'ok');
   },
 
   save(): void {
@@ -133,12 +144,12 @@ export const actions = {
     a.download = `${b.name.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'build'}.aeroforge.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify(`Saved as ${a.download}.`, 'ok');
+    notify(t('Saved as {file}.', { file: a.download }), 'ok');
   },
 
   async open(file: File): Promise<void> {
     if (file.size > 2_000_000) {
-      notify('That file is too large to be a build.', 'bad');
+      notify(t('That file is too large to be a build.'), 'bad');
       return;
     }
     const { build, problems } = parseBuild(await file.text());
@@ -149,6 +160,13 @@ export const actions = {
     edit(() => build);
     useBench.setState({ pending: null, selection: null, wire: null });
     bench.look('iso');
-    notify(problems.length ? `${build.name} opened. ${problems.length} ${problems.length === 1 ? 'entry was' : 'entries were'} changed or skipped: ${problems[0]}` : `${build.name} opened.`, problems.length ? 'warn' : 'ok');
+    notify(
+      problems.length === 0
+        ? t('{name} opened.', { name: build.name })
+        : problems.length === 1
+          ? t('{name} opened. 1 entry was changed or skipped: {problem}', { name: build.name, problem: problems[0]! })
+          : t('{name} opened. {count} entries were changed or skipped: {problem}', { name: build.name, count: problems.length, problem: problems[0]! }),
+      problems.length ? 'warn' : 'ok',
+    );
   },
 };

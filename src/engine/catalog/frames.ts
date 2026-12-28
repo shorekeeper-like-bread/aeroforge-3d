@@ -1,9 +1,11 @@
+import type { Text } from '../../i18n/index.ts';
+import { t } from '../../i18n/index.ts';
 import type { ArmSpec, FrameSpec, PlateSpec, SocketSpec, Solid, Triple } from './types.ts';
 
 interface FrameInput {
   id: string;
   name: string;
-  summary: string;
+  summary: Text;
   massG: number;
   style: FrameSpec['style'];
   layout: FrameSpec['layout'];
@@ -32,10 +34,30 @@ interface FrameInput {
   cargoY: number;
 }
 
-const MOTOR_NAMES = {
-  quad: ['rear right', 'front right', 'rear left', 'front left'],
-  hex: ['rear right', 'front right', 'rear left', 'front left', 'right', 'left'],
-} as const;
+type Corner = 'rearRight' | 'frontRight' | 'rearLeft' | 'frontLeft' | 'right' | 'left';
+
+const MOTOR_CORNERS: Record<FrameSpec['layout'], readonly Corner[]> = {
+  quad: ['rearRight', 'frontRight', 'rearLeft', 'frontLeft'],
+  hex: ['rearRight', 'frontRight', 'rearLeft', 'frontLeft', 'right', 'left'],
+};
+
+const MOTOR_LABEL: Record<Corner, Text> = {
+  rearRight: 'Motor {n}, rear right', frontRight: 'Motor {n}, front right',
+  rearLeft: 'Motor {n}, rear left', frontLeft: 'Motor {n}, front left',
+  right: 'Motor {n}, right', left: 'Motor {n}, left',
+};
+
+const PROP_LABEL: Record<Corner, Text> = {
+  rearRight: 'Propeller {n}, rear right', frontRight: 'Propeller {n}, front right',
+  rearLeft: 'Propeller {n}, rear left', frontLeft: 'Propeller {n}, front left',
+  right: 'Propeller {n}, right', left: 'Propeller {n}, left',
+};
+
+const ESC_LABEL: Record<Corner, Text> = {
+  rearRight: 'Arm ESC {n}, rear right', frontRight: 'Arm ESC {n}, front right',
+  rearLeft: 'Arm ESC {n}, rear left', frontLeft: 'Arm ESC {n}, front left',
+  right: 'Arm ESC {n}, right', left: 'Arm ESC {n}, left',
+};
 
 const makeSockets = (f: FrameInput): SocketSpec[] => {
   const top = f.topPlate.y + f.topPlate.t / 2;
@@ -46,36 +68,36 @@ const makeSockets = (f: FrameInput): SocketSpec[] => {
   const s: SocketSpec[] = [];
   f.motors.forEach(([x, z], i) => {
     const n = i + 1;
-    const where = MOTOR_NAMES[f.layout][i]!;
+    const corner = MOTOR_CORNERS[f.layout][i]!;
     const l = Math.hypot(x, z);
     // Local +z of a motor points at the frame centre: that is where its phase wires leave.
     const inward = Math.atan2(-x / l, -z / l);
-    s.push({ id: `motor:${n}`, accepts: 'motor', label: `Motor ${n}, ${where}`, position: [x, armTop, z], yaw: inward, explode: [0, 0.035, 0], motorIndex: n });
+    s.push({ id: `motor:${n}`, accepts: 'motor', label: t(MOTOR_LABEL[corner], { n }), position: [x, armTop, z], yaw: inward, explode: [0, 0.035, 0], motorIndex: n });
     // The propeller socket sits on the motor shaft; partPose() adds the motor height.
-    s.push({ id: `prop:${n}`, accepts: 'prop', label: `Propeller ${n}, ${where}`, position: [x, armTop, z], yaw: inward, explode: [0, 0.075, 0], motorIndex: n });
+    s.push({ id: `prop:${n}`, accepts: 'prop', label: t(PROP_LABEL[corner], { n }), position: [x, armTop, z], yaw: inward, explode: [0, 0.075, 0], motorIndex: n });
     s.push({
-      id: `esc:${n}`, accepts: 'esc', label: `Arm ESC ${n}, ${where}`,
+      id: `esc:${n}`, accepts: 'esc', label: t(ESC_LABEL[corner], { n }),
       position: [x * 0.56, armTop, z * 0.56], yaw: Math.atan2(x / l, z / l), explode: [0, 0.018, 0], motorIndex: n,
       clearance: [f.armWidth + 0.01, 0.012, 0.06],
     });
   });
   s.push(
-    { id: 'pdb', accepts: 'pdb', label: 'Power distribution', position: [0, floor + 0.002, f.stackZ], explode: [0, 0.02, 0] },
-    { id: 'esc:stack', accepts: 'esc', label: '4-in-1 ESC stack', position: [0, floor + 0.0075, f.stackZ], explode: [0, 0.045, 0] },
-    { id: 'fc', accepts: 'fc', label: 'Flight controller', position: [0, floor + 0.0165, f.stackZ], explode: [0, 0.075, 0] },
-    { id: 'baro', accepts: 'baro', label: 'External barometer', position: [-0.012, floor + 0.0015, f.stackZ + 0.03], explode: [-0.05, 0.03, 0.02] },
-    { id: 'rx', accepts: 'rx', label: 'Radio receiver', position: [0.009, floor + 0.0015, f.rearZ], explode: [0.05, 0.02, 0.03] },
-    { id: 'vtx', accepts: 'vtx', label: 'Video transmitter', position: [0, floor + 0.0095, f.rearZ], explode: [0, 0.055, 0.05] },
-    { id: 'antenna', accepts: 'antenna', label: 'VTX antenna', position: [0, floor + 0.012, f.gps[2] + 0.024], explode: [0, 0.135, 0.05] },
-    { id: 'camera', accepts: 'camera', label: 'FPV camera', position: [0, floor + 0.0005, f.cameraZ], explode: [0, 0.03, -0.08] },
-    { id: 'battery', accepts: 'battery', label: 'Battery rail', position: [0, top + 0.0015, f.topPlate.z], explode: [0, 0.135, 0], slide: 0.05, clearance: f.batteryClearance },
-    { id: 'gps', accepts: 'gps', label: 'GPS mast', position: f.gps, explode: [0, 0.13, 0.05] },
-    { id: 'lidar', accepts: 'lidar', label: 'LiDAR mount', position: f.lidar, explode: [0, 0.16, -0.05] },
-    { id: 'flow', accepts: 'flow', label: 'Belly flow sensor', position: [0, belly, f.bottomPlate.z - f.bottomPlate.d * 0.3], inverted: true, explode: [0, -0.05, 0] },
-    { id: 'sonar', accepts: 'sonar', label: 'Proximity ring', position: [0, floor + 0.0025, f.stackZ], explode: [0, 0.01, 0] },
-    { id: 'cargo', accepts: 'cargo', label: 'Cargo rail', position: [0, belly - f.cargoY, f.bottomPlate.z + f.bottomPlate.d * 0.05], inverted: true, explode: [0, -0.09, 0], slide: 0.05 },
-    { id: 'led', accepts: 'led', label: 'Status LEDs', position: [0, belly, f.bottomPlate.z + f.bottomPlate.d * 0.42], inverted: true, explode: [0, -0.03, 0.05] },
-    { id: 'buzzer', accepts: 'buzzer', label: 'Lost-model buzzer', position: [-0.011, floor + 0.0015, f.rearZ], explode: [-0.05, 0.02, 0.05] },
+    { id: 'pdb', accepts: 'pdb', label: t('Power distribution'), position: [0, floor + 0.002, f.stackZ], explode: [0, 0.02, 0] },
+    { id: 'esc:stack', accepts: 'esc', label: t('4-in-1 ESC stack'), position: [0, floor + 0.0075, f.stackZ], explode: [0, 0.045, 0] },
+    { id: 'fc', accepts: 'fc', label: t('Flight controller'), position: [0, floor + 0.0165, f.stackZ], explode: [0, 0.075, 0] },
+    { id: 'baro', accepts: 'baro', label: t('External barometer'), position: [-0.012, floor + 0.0015, f.stackZ + 0.03], explode: [-0.05, 0.03, 0.02] },
+    { id: 'rx', accepts: 'rx', label: t('Radio receiver'), position: [0.009, floor + 0.0015, f.rearZ], explode: [0.05, 0.02, 0.03] },
+    { id: 'vtx', accepts: 'vtx', label: t('Video transmitter'), position: [0, floor + 0.0095, f.rearZ], explode: [0, 0.055, 0.05] },
+    { id: 'antenna', accepts: 'antenna', label: t('VTX antenna'), position: [0, floor + 0.012, f.gps[2] + 0.024], explode: [0, 0.135, 0.05] },
+    { id: 'camera', accepts: 'camera', label: t('FPV camera'), position: [0, floor + 0.0005, f.cameraZ], explode: [0, 0.03, -0.08] },
+    { id: 'battery', accepts: 'battery', label: t('Battery rail'), position: [0, top + 0.0015, f.topPlate.z], explode: [0, 0.135, 0], slide: 0.05, clearance: f.batteryClearance },
+    { id: 'gps', accepts: 'gps', label: t('GPS mast'), position: f.gps, explode: [0, 0.13, 0.05] },
+    { id: 'lidar', accepts: 'lidar', label: t('LiDAR mount'), position: f.lidar, explode: [0, 0.16, -0.05] },
+    { id: 'flow', accepts: 'flow', label: t('Belly flow sensor'), position: [0, belly, f.bottomPlate.z - f.bottomPlate.d * 0.3], inverted: true, explode: [0, -0.05, 0] },
+    { id: 'sonar', accepts: 'sonar', label: t('Proximity ring'), position: [0, floor + 0.0025, f.stackZ], explode: [0, 0.01, 0] },
+    { id: 'cargo', accepts: 'cargo', label: t('Cargo rail'), position: [0, belly - f.cargoY, f.bottomPlate.z + f.bottomPlate.d * 0.05], inverted: true, explode: [0, -0.09, 0], slide: 0.05 },
+    { id: 'led', accepts: 'led', label: t('Status LEDs'), position: [0, belly, f.bottomPlate.z + f.bottomPlate.d * 0.42], inverted: true, explode: [0, -0.03, 0.05] },
+    { id: 'buzzer', accepts: 'buzzer', label: t('Lost-model buzzer'), position: [-0.011, floor + 0.0015, f.rearZ], explode: [-0.05, 0.02, 0.05] },
   );
   return s;
 };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RecordRing } from '../engine/sim/telemetry.ts';
 import { TEL_HZ } from '../engine/sim/telemetry.ts';
+import { t } from '../i18n/index.ts';
 import { PlotCanvas, ticks } from '../ui/plot.ts';
 import { useStand } from './standStore.ts';
 
@@ -65,7 +66,7 @@ export const StripChart = ({ title, unit, lines, ranges, digits }: StripChartPro
       surface.draw({
         from, to: newest + 1, x: (k) => (k - newest) / TEL_HZ, cursor,
         xRange: [-WINDOW_S, 0], yRange: [-limit, limit], xTicks: X_TICKS, yTicks: [-limit, 0, limit],
-        xLabel: (x) => (x === 0 ? 'now' : `${x} s`.replace('-', '−')), yLabel: (y) => String(y).replace('-', '−'),
+        xLabel: (x) => (x === 0 ? t('now') : `${x} s`.replace('-', '−')), yLabel: (y) => String(y).replace('-', '−'),
         lines: lines.map((l) => ({ color: l.color, at: (k) => value(l, k) })),
       });
       if (now - read < READ_MS && !h) return;
@@ -74,7 +75,7 @@ export const StripChart = ({ title, unit, lines, ranges, digits }: StripChartPro
         const v = value(l, cursor ?? newest);
         legend.current!.children[i]!.lastElementChild!.textContent = (Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v).toFixed(digits).replace('-', '−');
       });
-      when.current!.textContent = cursor === null ? '' : `${((newest - cursor) / TEL_HZ).toFixed(2)} s before`;
+      when.current!.textContent = cursor === null ? '' : t('{s} s before', { s: ((newest - cursor) / TEL_HZ).toFixed(2) });
     };
     raf = requestAnimationFrame(draw);
     return () => {
@@ -113,7 +114,7 @@ export const StripChart = ({ title, unit, lines, ranges, digits }: StripChartPro
         ref={canvas}
         tabIndex={0}
         role="img"
-        aria-label={`${title} during the last ${WINDOW_S} seconds. The chart stops while it has the focus; the arrow keys read earlier values.`}
+        aria-label={t('{title} during the last {s} seconds. The chart stops while it has the focus; the arrow keys read earlier values.', { title, s: WINDOW_S })}
         className="block h-24 w-full cursor-crosshair touch-pan-y"
         onPointerMove={(e) => hold(plot.current!.share(e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={release}

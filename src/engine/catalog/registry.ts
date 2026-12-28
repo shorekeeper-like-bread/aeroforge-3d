@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.ts';
 import type { CatalogGroup, ComponentKind, ComponentSpec, FrameSpec, SpecOf } from './types.ts';
 import { FRAMES } from './frames.ts';
 import { ESCS, MOTORS, PROPS } from './propulsionParts.ts';
@@ -9,16 +10,16 @@ export const CATALOG: readonly ComponentSpec[] = [
 ];
 
 export const GROUPS: readonly { id: CatalogGroup; label: string }[] = [
-  { id: 'frames', label: 'Frames' },
-  { id: 'motors', label: 'Motors' },
-  { id: 'propellers', label: 'Propellers' },
-  { id: 'escs', label: 'ESCs' },
-  { id: 'controllers', label: 'Flight controllers' },
-  { id: 'power', label: 'Power & receivers' },
-  { id: 'batteries', label: 'Batteries' },
-  { id: 'navigation', label: 'Navigation & sensing' },
-  { id: 'imaging', label: 'FPV & imaging' },
-  { id: 'payload', label: 'Payload & utility' },
+  { id: 'frames', label: t('Frames') },
+  { id: 'motors', label: t('Motors') },
+  { id: 'propellers', label: t('Propellers') },
+  { id: 'escs', label: t('ESCs') },
+  { id: 'controllers', label: t('Flight controllers') },
+  { id: 'power', label: t('Power & receivers') },
+  { id: 'batteries', label: t('Batteries') },
+  { id: 'navigation', label: t('Navigation & sensing') },
+  { id: 'imaging', label: t('FPV & imaging') },
+  { id: 'payload', label: t('Payload & utility') },
 ];
 
 const byId = new Map<string, ComponentSpec>(CATALOG.map((c) => [c.id, c]));

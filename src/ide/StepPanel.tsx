@@ -6,6 +6,7 @@ import { ARM_BLOCK } from '../app/serial.ts';
 import type { StepAxis, StepMetrics, StepPlan, StepResult, StepVerdict } from '../engine/firmware/benchTest.ts';
 import { KNOCK_RATE } from '../engine/firmware/benchTest.ts';
 import { AXIS_COLOR } from '../engine/workbench/axes.ts';
+import { t } from '../i18n/index.ts';
 import { Button, Choice, IconButton, Slider } from '../ui/controls.tsx';
 import type { IconName } from '../ui/icons.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -15,36 +16,36 @@ import { ide } from './ideStore.ts';
 import { freeAxes, stand, useStand } from './standStore.ts';
 
 const DEG = 180 / Math.PI;
-const NAME: Record<StepAxis, string> = { roll: 'Roll', pitch: 'Pitch', yaw: 'Yaw' };
+const NAME: Record<StepAxis, string> = { roll: t('Roll'), pitch: t('Pitch'), yaw: t('Yaw') };
 type Done = Extract<StepResult, { ok: true }>;
 /** The template that follows the sticks and has gains to tune. */
 const TUNABLE = Object.keys(TEMPLATES).find((n) => n.startsWith('02'))!;
 
 const VERDICT: Record<StepVerdict, { title: string; icon: IconName; tone: string }> = {
-  good: { title: 'Quick and steady', icon: 'check', tone: 'text-ok' },
-  sluggish: { title: 'Too slow', icon: 'warning', tone: 'text-warn' },
-  overshoot: { title: 'Shoots past the target', icon: 'warning', tone: 'text-warn' },
-  oscillating: { title: 'Oscillates', icon: 'warning', tone: 'text-warn' },
-  offset: { title: 'Stops short of the target', icon: 'warning', tone: 'text-warn' },
-  'no-reaction': { title: 'No reaction', icon: 'error', tone: 'text-bad' },
-  lost: { title: 'Out of control', icon: 'error', tone: 'text-bad' },
+  good: { title: t('Quick and steady'), icon: 'check', tone: 'text-ok' },
+  sluggish: { title: t('Too slow'), icon: 'warning', tone: 'text-warn' },
+  overshoot: { title: t('Shoots past the target'), icon: 'warning', tone: 'text-warn' },
+  oscillating: { title: t('Oscillates'), icon: 'warning', tone: 'text-warn' },
+  offset: { title: t('Stops short of the target'), icon: 'warning', tone: 'text-warn' },
+  'no-reaction': { title: t('No reaction'), icon: 'error', tone: 'text-bad' },
+  lost: { title: t('Out of control'), icon: 'error', tone: 'text-bad' },
 };
 
 /** What to change in the program. The names are the constants of the templates. */
 const advice = (verdict: StepVerdict, m: StepMetrics, plan: StepPlan): string => {
   switch (verdict) {
-    case 'good': return 'Nothing to change.';
-    case 'sluggish': return 'Raise P, or lower D: damping also slows the drone down.';
-    case 'overshoot': return 'Raise D, or lower the angle gain.';
-    case 'oscillating': return m.shake > 1.5 ? 'It rattles fast and not far: the rate loop is too strong. Lower P, then D.' : 'It swings slowly and wide: lower the angle gain, or raise D.';
-    case 'offset': return 'Something steady pulls on it, such as an off-centre battery. Raise I.';
-    case 'no-reaction': return plan.input === 'stick' ? 'The program ignored the stick, or the motors did not turn. Check the throttle and the motor pins.' : 'The knock did not turn the drone. Choose a stronger one.';
-    case 'lost': return 'It ran away from the target. Look for a wrong sign, swapped motors or a rotated board before you touch the gains.';
+    case 'good': return t('Nothing to change.');
+    case 'sluggish': return t('Raise P, or lower D: damping also slows the drone down.');
+    case 'overshoot': return t('Raise D, or lower the angle gain.');
+    case 'oscillating': return m.shake > 1.5 ? t('It rattles fast and not far: the rate loop is too strong. Lower P, then D.') : t('It swings slowly and wide: lower the angle gain, or raise D.');
+    case 'offset': return t('Something steady pulls on it, such as an off-centre battery. Raise I.');
+    case 'no-reaction': return plan.input === 'stick' ? t('The program ignored the stick, or the motors did not turn. Check the throttle and the motor pins.') : t('The knock did not turn the drone. Choose a stronger one.');
+    case 'lost': return t('It ran away from the target. Look for a wrong sign, swapped motors or a rotated board before you touch the gains.');
   }
 };
 
 const why = (r: Extract<StepResult, { ok: false }>): string =>
-  r.why === 'no-boot' ? 'The program did not start. The console says why.' : r.why === 'crashed' ? 'The flight controller was reset during the test. The console says why.' : `The drone could not be armed: ${ARM_BLOCK[r.why]}`;
+  r.why === 'no-boot' ? t('The program did not start. The console says why.') : r.why === 'crashed' ? t('The flight controller was reset during the test. The console says why.') : t('The drone could not be armed: {reason}', { reason: ARM_BLOCK[r.why] });
 
 const Plot = ({ result, earlier }: { result: Done; earlier: Done | null }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -91,11 +92,11 @@ const Plot = ({ result, earlier }: { result: Done; earlier: Done | null }) => {
     redraw.current();
   };
   const show = (data: Float32Array): string => (at === null ? '' : `${((data[at] ?? 0) * DEG).toFixed(1).replace('-', '−')}°`);
-  const keys: readonly [string, string, string, boolean][] = [
+  const keys: [string, string, string, boolean][] = [
     [NAME[plan.axis], AXIS_COLOR[plan.axis], show(trace.actual), false],
-    ['Setpoint', '#b4bfc4', show(trace.setpoint), true],
-    ...(earlier ? [['Run before', '#6d7b82', show(earlier.trace.actual), false] as [string, string, string, boolean]] : []),
+    [t('Setpoint'), '#b4bfc4', show(trace.setpoint), true],
   ];
+  if (earlier) keys.push([t('Run before'), '#6d7b82', show(earlier.trace.actual), false]);
   return (
     <figure>
       <figcaption className="flex flex-wrap items-baseline gap-x-4">
@@ -115,7 +116,9 @@ const Plot = ({ result, earlier }: { result: Done; earlier: Done | null }) => {
         tabIndex={0}
         role="img"
         data-testid="step-plot"
-        aria-label={`${NAME[plan.axis]} angle after the ${plan.input === 'stick' ? 'stick moved' : 'knock'}, against time. The arrow keys read the values.`}
+        aria-label={plan.input === 'stick'
+          ? t('{axis} angle after the stick moved, against time. The arrow keys read the values.', { axis: NAME[plan.axis] })
+          : t('{axis} angle after the knock, against time. The arrow keys read the values.', { axis: NAME[plan.axis] })}
         className="block h-36 w-full cursor-crosshair touch-pan-y"
         onPointerMove={(e) => point(Math.round(plot.current!.share(e.clientX - e.currentTarget.getBoundingClientRect().left) * (n - 1)))}
         onPointerLeave={() => point(null)}
@@ -146,7 +149,7 @@ const Metric = ({ label, value, title }: { label: string; value: string; title: 
   </div>
 );
 
-const seconds = (s: number | null): string => (s === null ? 'never' : `${Math.round(s * 1000)} ms`);
+const seconds = (s: number | null): string => (s === null ? t('never') : `${Math.round(s * 1000)} ms`);
 
 const Report = ({ result, earlier }: { result: Done; earlier: StepResult | null }) => {
   const { metrics: m, plan } = result;
@@ -154,12 +157,12 @@ const Report = ({ result, earlier }: { result: Done; earlier: StepResult | null 
     <>
       <Plot result={result} earlier={earlier?.ok ? earlier : null} />
       <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-4 gap-y-1">
-        {plan.input === 'stick' && <Metric label="Rise" value={seconds(m.riseS)} title="From 10 to 90 % of the step" />}
-        {plan.input === 'knock' && <Metric label="Deflection" value={`${(m.sizeRad * DEG).toFixed(1)}°`} title="How far the knock turned the drone" />}
-        <Metric label="Overshoot" value={`${Math.round(m.overshoot * 100)} %`} title="How far it shot past the target, as a share of the step" />
-        <Metric label="Settled" value={seconds(m.settleS)} title="From then on it stays close to the target" />
-        <Metric label="Left over" value={`${Math.abs(m.errorRad * DEG).toFixed(1)}°`} title="Distance from the target at the end" />
-        <Metric label="Shaking" value={`${(m.shake * DEG).toFixed(1)}°/s`} title="Turning rate that is left at the end" />
+        {plan.input === 'stick' && <Metric label={t('Rise')} value={seconds(m.riseS)} title={t('From 10 to 90 % of the step')} />}
+        {plan.input === 'knock' && <Metric label={t('Deflection')} value={`${(m.sizeRad * DEG).toFixed(1)}°`} title={t('How far the knock turned the drone')} />}
+        <Metric label={t('Overshoot')} value={`${Math.round(m.overshoot * 100)} %`} title={t('How far it shot past the target, as a share of the step')} />
+        <Metric label={t('Settled')} value={seconds(m.settleS)} title={t('From then on it stays close to the target')} />
+        <Metric label={t('Left over')} value={`${Math.abs(m.errorRad * DEG).toFixed(1)}°`} title={t('Distance from the target at the end')} />
+        <Metric label={t('Shaking')} value={`${(m.shake * DEG).toFixed(1)}°/s`} title={t('Turning rate that is left at the end')} />
       </dl>
     </>
   );
@@ -169,11 +172,11 @@ const Report = ({ result, earlier }: { result: Done; earlier: StepResult | null 
 const Verdict = () => {
   const testing = useStand((s) => s.testing);
   const result = useStand((s) => s.result);
-  const hint = testing ? 'Restarts, arms, spools up, then disturbs the drone. About five seconds.' : 'The tester arms the drone and moves the sticks by itself.';
+  const hint = testing ? t('Restarts, arms, spools up, then disturbs the drone. About five seconds.') : t('The tester arms the drone and moves the sticks by itself.');
   if (testing || !result) return <p className="text-[13px] text-ink-400">{hint}</p>;
   const [title, icon, tone, text] = result.ok
     ? [VERDICT[result.verdict].title, VERDICT[result.verdict].icon, VERDICT[result.verdict].tone, advice(result.verdict, result.metrics, result.plan)] as const
-    : ['No result', 'error', 'text-bad', why(result)] as const;
+    : [t('No result'), 'error', 'text-bad', why(result)] as const;
   return (
     <div role="status" data-testid="step-result" data-verdict={result.ok ? result.verdict : result.why} className="min-w-0 leading-snug">
       <p className={`flex items-center gap-1.5 font-medium ${tone}`}><Icon name={icon} />{title}</p>
@@ -197,15 +200,15 @@ export const StepPanel = () => {
   if (axes.length === 0) {
     return (
       <div className="grid justify-items-start gap-2 px-4 py-3" data-testid="step">
-        <p className="text-ink-300">This test disturbs the drone and measures how it settles. The clamp does not let it move.</p>
-        <Button onClick={() => stand.setRig('roll')}>Use the roll stand</Button>
+        <p className="text-ink-300">{t('This test disturbs the drone and measures how it settles. The clamp does not let it move.')}</p>
+        <Button onClick={() => stand.setRig('roll')}>{t('Use the roll stand')}</Button>
       </div>
     );
   }
   if (autonomy) {
     return (
       <div className="grid justify-items-start gap-2 px-4 py-3" data-testid="step">
-        <p className="text-ink-300">This program steers by position. The stand holds the drone in one place, so its answer to a disturbance says nothing here. Test it in the flight arena, or test a program that follows the sticks.</p>
+        <p className="text-ink-300">{t('This program steers by position. The stand holds the drone in one place, so its answer to a disturbance says nothing here. Test it in the flight arena, or test a program that follows the sticks.')}</p>
         <Button
           icon="bolt"
           off={busy || !running}
@@ -214,7 +217,7 @@ export const StepPanel = () => {
             void ide.flash();
           }}
         >
-          Flash {TUNABLE}
+          {t('Flash {name}', { name: TUNABLE })}
         </Button>
       </div>
     );
@@ -222,23 +225,23 @@ export const StepPanel = () => {
   return (
     <div className="@container grid gap-3 px-4 py-3" data-testid="step">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-x-5 gap-y-2">
-        {axes.length > 1 && <Choice label="Axis" value={plan.axis} options={axes.map((a) => ({ value: a, label: NAME[a] }))} onChange={(axis) => stand.setPlan({ axis })} />}
+        {axes.length > 1 && <Choice label={t('Axis')} value={plan.axis} options={axes.map((a) => ({ value: a, label: NAME[a] }))} onChange={(axis) => stand.setPlan({ axis })} />}
         <Choice
-          label="Disturbance"
+          label={t('Disturbance')}
           value={plan.input}
-          options={plan.axis === 'yaw' ? [{ value: 'knock', label: 'Knock', title: 'The yaw stick asks for a turning rate, not for an angle: only a knock can be judged' }] : [{ value: 'stick', label: 'Stick', title: 'The pilot asks for another angle at once' }, { value: 'knock', label: 'Knock', title: 'Something hits the drone' }]}
+          options={plan.axis === 'yaw' ? [{ value: 'knock', label: t('Knock'), title: t('The yaw stick asks for a turning rate, not for an angle: only a knock can be judged') }] : [{ value: 'stick', label: t('Stick'), title: t('The pilot asks for another angle at once') }, { value: 'knock', label: t('Knock'), title: t('Something hits the drone') }]}
           onChange={(input) => stand.setPlan({ input })}
         />
-        <Slider label={stick ? 'Deflection' : 'Strength'} value={plan.size} min={0.1} max={1} step={0.05} off={testing} format={(v) => (stick ? `${Math.round(v * 100)} %` : `${Math.round(v * KNOCK_RATE[plan.axis] * DEG)}°/s`)} onChange={(size) => stand.setPlan({ size })} />
-        <Slider label="Throttle" value={plan.throttle} min={0} max={1} step={0.01} off={testing} format={(v) => `${Math.round(v * 100)} %`} onChange={(throttle) => stand.setPlan({ throttle })} />
+        <Slider label={stick ? t('Deflection') : t('Strength')} value={plan.size} min={0.1} max={1} step={0.05} off={testing} format={(v) => (stick ? `${Math.round(v * 100)} %` : `${Math.round(v * KNOCK_RATE[plan.axis] * DEG)}°/s`)} onChange={(size) => stand.setPlan({ size })} />
+        <Slider label={t('Throttle')} value={plan.throttle} min={0} max={1} step={0.01} off={testing} format={(v) => `${Math.round(v * 100)} %`} onChange={(throttle) => stand.setPlan({ throttle })} />
       </div>
       <div className="flex items-center gap-3">
         {testing
-          ? <Button icon="close" className="w-32 shrink-0" onClick={stand.cancelStep}>Stop</Button>
-          : <Button tone="solid" icon="play" className="w-32 shrink-0" off={!running} data-testid="run-step" onClick={stand.runStep}>Run the test</Button>}
+          ? <Button icon="close" className="w-32 shrink-0" onClick={stand.cancelStep}>{t('Stop')}</Button>
+          : <Button tone="solid" icon="play" className="w-32 shrink-0" off={!running} data-testid="run-step" onClick={stand.runStep}>{t('Run the test')}</Button>}
         <Verdict />
         <span className="flex-1" />
-        {result?.ok && <IconButton icon="save" label="Save this run as a CSV file" off={testing} onClick={() => saveText(`step_${result.plan.axis}.csv`, csv(result), 'text/csv')} />}
+        {result?.ok && <IconButton icon="save" label={t('Save this run as a CSV file')} off={testing} onClick={() => saveText(`step_${result.plan.axis}.csv`, csv(result), 'text/csv')} />}
       </div>
       {result?.ok && <div className={testing ? 'opacity-45' : ''}><Report result={result} earlier={earlier} /></div>}
     </div>

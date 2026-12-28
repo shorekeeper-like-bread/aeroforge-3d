@@ -3,7 +3,7 @@ import { useBuild } from '../app/buildStore.ts';
 import { ensureFirmware, useFirmware } from '../app/firmwareStore.ts';
 import { notify } from '../app/notices.ts';
 import { probe } from '../app/probe.ts';
-import { ARM_BLOCK, clearSerial, eventLine, sayNote } from '../app/serial.ts';
+import { clearSerial, eventLine, sayNote } from '../app/serial.ts';
 import { getComponent } from '../engine/catalog/registry.ts';
 import type { ComponentKind } from '../engine/catalog/types.ts';
 import type { City } from '../engine/city/cityGenerator.ts';
@@ -23,9 +23,11 @@ import { Playback } from '../engine/sim/playback.ts';
 import { sampleRing } from '../engine/sim/renderClock.ts';
 import { SimClient } from '../engine/sim/simClient.ts';
 import type { LastingFault, SimNote } from '../engine/sim/simHost.ts';
+import type { SimEvent } from '../engine/sim/simSession.ts';
 import type { RecordRing } from '../engine/sim/telemetry.ts';
 import { TEL, TEL_HZ, TEL_STRIDE } from '../engine/sim/telemetry.ts';
 import type { DroneBuild } from '../engine/workbench/build.ts';
+import { t } from '../i18n/index.ts';
 import type { Group } from './blackbox.ts';
 import { GROUPS } from './blackbox.ts';
 import type { StickValues } from './gamepad.ts';
@@ -35,6 +37,7 @@ import { Pilot, throttleModeFor } from './pilot.ts';
 /** Something worth finding again on the time line. */
 export interface Mark {
   readonly record: number;
+  readonly kind: SimEvent['kind'];
   readonly tone: 'bad' | 'warn' | 'ok';
   readonly text: string;
 }
@@ -206,11 +209,11 @@ const onNote = (note: SimNote): void => {
     case 'event': {
       const { event } = note;
       const tone = MARKED[event.kind as keyof typeof MARKED] as Mark['tone'] | undefined;
-      if (tone) set((s) => ({ marks: [...s.marks.slice(-59), { record: Math.round(note.time * TEL_HZ), tone, text: eventLine(event).text }] }));
+      if (tone) set((s) => ({ marks: [...s.marks.slice(-59), { record: Math.round(note.time * TEL_HZ), kind: event.kind, tone, text: eventLine(event).text }] }));
       switch (event.kind) {
         case 'refused':
           arena.setSticks({ arm: false });
-          set({ refusal: `Not armed: ${ARM_BLOCK[event.why]}` });
+          set({ refusal: eventLine(event).text });
           break;
         case 'disarmed':
         case 'halted':
@@ -225,11 +228,11 @@ const onNote = (note: SimNote): void => {
             set((s) => ({ delivered: new Set(s.delivered).add(i) }));
             scene?.city?.setZone(i, 2);
           }
-          notify(`Delivered: ${event.zone}, ${event.missM.toFixed(1)} m from the middle.`, 'ok');
+          notify(t('Delivered: {zone}, {distance} m from the middle.', { zone: event.zone, distance: event.missM.toFixed(1) }), 'ok');
           break;
         }
         case 'missed':
-          notify('The parcel missed every delivery zone.', 'warn');
+          notify(t('The parcel missed every delivery zone.'), 'warn');
           break;
       }
       break;
@@ -488,7 +491,7 @@ export const arena = {
 /** Record at which the drone was armed for the flight that contains `record`. */
 export const armedBefore = (record: number): number => {
   const { marks } = get();
-  for (let i = marks.length - 1; i >= 0; i--) if (marks[i]!.text === 'Armed' && marks[i]!.record <= record) return marks[i]!.record;
+  for (let i = marks.length - 1; i >= 0; i--) if (marks[i]!.kind === 'armed' && marks[i]!.record <= record) return marks[i]!.record;
   return record;
 };
 

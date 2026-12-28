@@ -1,3 +1,4 @@
+import type { Text } from '../../i18n/index.ts';
 import type { V3 } from '../math/index.ts';
 
 export type ComponentKind =
@@ -65,7 +66,7 @@ export interface ComponentBase {
   readonly bonds: readonly (readonly string[])[];
   readonly supply?: SupplySpec;
   readonly regulators?: readonly RegulatorSpec[];
-  readonly summary: string;
+  readonly summary: Text;
 }
 
 export type PropHub = 'T-mount 1.5' | 'M5';

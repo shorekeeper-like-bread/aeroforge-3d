@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { t } from '../i18n/index.ts';
 import { notify } from './notices.ts';
 
 const KEY = 'aeroforge.programs';
@@ -140,7 +141,7 @@ const save = (): void => {
     localStorage.setItem(KEY, JSON.stringify(usePrograms.getState()));
     warned = false;
   } catch {
-    if (!warned) notify('This browser does not store the programs. Save them as files before you close the page.', 'warn');
+    if (!warned) notify(t('This browser does not store the programs. Save them as files before you close the page.'), 'warn');
     warned = true;
   }
 };

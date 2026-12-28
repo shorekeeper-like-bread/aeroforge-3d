@@ -72,6 +72,20 @@ const colours = async (page: Page, target: ReturnType<Page['locator']>): Promise
   }, png);
 };
 
+test('speaks Vietnamese and keeps the choice', async ({ page }) => {
+  await page.goto(HOME);
+  await expect(tab(page, 'arena')).toHaveText('Flight arena');
+  const choice = page.getByTestId('language');
+  await choice.selectOption('vi');
+  await expect(tab(page, 'arena')).toHaveText('Bay thử');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await page.reload();
+  await expect(tab(page, 'arena')).toHaveText('Bay thử');
+  await openArena(page);
+  await page.getByTestId('language').selectOption('en');
+  await expect(tab(page, 'arena')).toHaveText('Flight arena');
+});
+
 test('all three workspaces draw without a console or shader error', async ({ page }) => {
   await page.goto(HOME);
   await expect(page.getByTestId('hud')).toBeVisible();

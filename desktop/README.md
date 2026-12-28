@@ -17,8 +17,8 @@ The results are in `desktop/release/` (not in git):
 
 | File | What it is |
 | --- | --- |
-| `AEROFORGE-3D-Setup-1.0.0.exe` | installer for the current user, no administrator needed; shortcuts on the desktop and in the Start menu |
-| `AEROFORGE-3D-Portable-1.0.0.exe` | one file, runs without an installation; unpacks itself at every start |
+| `AEROFORGE-3D-Setup-<version>.exe` | installer for the current user, no administrator needed; shortcuts on the desktop and in the Start menu |
+| `AEROFORGE-3D-Portable-<version>.exe` | one file, runs without an installation; unpacks itself at every start |
 | `win-unpacked/AEROFORGE-3D.exe` | the program as both of them contain it |
 
 The files are not signed. Windows SmartScreen may warn at the first start: *More info*, then *Run anyway*.

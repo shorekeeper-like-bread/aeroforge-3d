@@ -1,3 +1,5 @@
+import type { Text } from '../../i18n/index.ts';
+import { language, t } from '../../i18n/index.ts';
 import type { ComponentSpec, FcSpec, PadNet } from '../catalog/types.ts';
 import { getComponent, getFrame } from '../catalog/registry.ts';
 import type { DroneBuild, PadRef } from './build.ts';
@@ -38,7 +40,8 @@ export interface DeviceBinding {
   ok: boolean;
   /** For example UART2, I2C1, S1. Empty when unbound. */
   bus: string;
-  note: string;
+  /** Firmware reads it in English; the interface translates it. */
+  note: Text;
 }
 
 export interface ResolvedCircuit {
@@ -84,7 +87,7 @@ interface PadNode {
   spec: ComponentSpec;
 }
 
-const plural = (list: readonly number[]): string => list.map((n) => `M${n}`).join(' and ');
+const joinAnd = (items: readonly string[]): string => items.join(language === 'vi' ? ' và ' : ' and ');
 
 export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
   const frame = getFrame(build.frameId);
@@ -155,14 +158,14 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     ground = netOf('battery', 'BAT-');
     if (vbatNet === ground) {
       shorted = true;
-      report('SHORT_VBAT_GND', 'fatal', 'Battery positive is shorted to ground. Connecting this pack would arc and burn the wiring.', ['battery'], pathWires('battery.BAT+', 'battery.BAT-'));
+      report('SHORT_VBAT_GND', 'fatal', t('Battery positive is shorted to ground. Connecting this pack would arc and burn the wiring.'), ['battery'], pathWires('battery.BAT+', 'battery.BAT-'));
       vbatNet = null;
       ground = null;
     } else {
       volts.set(vbatNet, battery.cells * 4.2);
     }
   } else {
-    report('NO_BATTERY', 'fatal', 'No battery installed.');
+    report('NO_BATTERY', 'fatal', t('No battery installed.'));
   }
 
   if (ground !== null) {
@@ -181,7 +184,7 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
               if (!flagged.has(key)) {
                 flagged.add(key);
                 shorted = true;
-                report('SHORT_5V_GND', 'fatal', `The ${reg.volts} V rail of ${nameOf(id)} is shorted to ground.`, [id], pathWires(key, 'battery.BAT-'));
+                report('SHORT_5V_GND', 'fatal', t('The {volts} V rail of {name} is shorted to ground.', { volts: reg.volts, name: nameOf(id) }), [id], pathWires(key, 'battery.BAT-'));
               }
             } else if (present === undefined) {
               volts.set(out, reg.volts);
@@ -191,7 +194,7 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
               flagged.add(key);
               volts.set(out, Math.max(present, reg.volts));
               changed = true;
-              report('BACKFEED', 'fatal', `The ${reg.volts} V output of ${nameOf(id)} is tied to a ${present.toFixed(0)} V net.`, [id], pathWires(key, 'battery.BAT+'));
+              report('BACKFEED', 'fatal', t('The {volts} V output of {name} is tied to a {present} V net.', { volts: reg.volts, name: nameOf(id), present: present.toFixed(0) }), [id], pathWires(key, 'battery.BAT+'));
             }
           }
         }
@@ -211,22 +214,41 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     const grounded = gndNets.includes(ground);
     const vGnd = Math.max(0, ...gndNets.map((n) => volts.get(n) ?? 0));
     if (vGnd > 0 && (supplyNets.includes(ground) || (v > 0 && v < vGnd))) {
-      report('REVERSE_POLARITY', 'fatal', `${nameOf(id)} is wired with reversed polarity.`, [id]);
+      report('REVERSE_POLARITY', 'fatal', t('{name} is wired with reversed polarity.', { name: nameOf(id) }), [id]);
       continue;
     }
     if (v > s.maxV) {
-      report('OVERVOLTAGE', 'fatal', `${nameOf(id)} would see ${v.toFixed(1)} V but is rated for ${s.maxV.toFixed(1)} V.`, [id]);
+      report('OVERVOLTAGE', 'fatal', t('{name} would see {v} V but is rated for {max} V.', { name: nameOf(id), v: v.toFixed(1), max: s.maxV.toFixed(1) }), [id]);
       continue;
     }
     powered[id] = grounded && v >= s.minV;
     if (powered[id]) continue;
-    const why = v <= 0 ? 'has no supply voltage' : !grounded ? 'has no ground connection' : `gets ${v.toFixed(1)} V, needs at least ${s.minV.toFixed(1)} V`;
+    const gotV = v.toFixed(1);
+    const minV = s.minV.toFixed(1);
     if (spec.kind === 'fc') {
-      const hint = v <= 0 && !spec.regulators ? ' This board has no 5 V regulator: add a PDB or an ESC with a BEC.' : '';
-      report('FC_UNPOWERED', 'fatal', `The flight controller ${why}.${hint}`, [id]);
+      const msg = v <= 0
+        ? (!spec.regulators
+          ? t('The flight controller has no supply voltage. This board has no 5 V regulator: add a PDB or an ESC with a BEC.')
+          : t('The flight controller has no supply voltage.'))
+        : !grounded
+          ? t('The flight controller has no ground connection.')
+          : t('The flight controller gets {v} V, needs at least {min} V.', { v: gotV, min: minV });
+      report('FC_UNPOWERED', 'fatal', msg, [id]);
+    } else if (spec.kind === 'esc') {
+      const msg = v <= 0
+        ? t('{name} ({id}) has no supply voltage. Its motors will not turn.', { name: nameOf(id), id })
+        : !grounded
+          ? t('{name} ({id}) has no ground connection. Its motors will not turn.', { name: nameOf(id), id })
+          : t('{name} ({id}) gets {v} V, needs at least {min} V. Its motors will not turn.', { name: nameOf(id), id, v: gotV, min: minV });
+      report('ESC_UNPOWERED', 'error', msg, [id]);
+    } else {
+      const msg = v <= 0
+        ? t('{name} has no supply voltage.', { name: nameOf(id) })
+        : !grounded
+          ? t('{name} has no ground connection.', { name: nameOf(id) })
+          : t('{name} gets {v} V, needs at least {min} V.', { name: nameOf(id), v: gotV, min: minV });
+      report(v > 0 && !grounded ? 'NO_GROUND' : 'PART_UNPOWERED', 'warning', msg, [id]);
     }
-    else if (spec.kind === 'esc') report('ESC_UNPOWERED', 'error', `${nameOf(id)} (${id}) ${why}. Its motors will not turn.`, [id]);
-    else report(v > 0 && !grounded ? 'NO_GROUND' : 'PART_UNPOWERED', 'warning', `${nameOf(id)} ${why}.`, [id]);
   }
 
   // ── Signal pads resting on supply rails ─────────────────────────────────────────────────────
@@ -238,13 +260,16 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
       if (POWER_NETS.has(n.net)) continue;
       report(
         'SIGNAL_ON_POWER', v > 5.5 ? 'fatal' : 'error',
-        `${nameOf(n.ref.part)} pad ${n.ref.pad} is connected to ${grounded ? 'ground' : `a ${v.toFixed(0)} V rail`}.`, [n.ref.part],
+        grounded
+          ? t('{name} pad {pad} is connected to ground.', { name: nameOf(n.ref.part), pad: n.ref.pad })
+          : t('{name} pad {pad} is connected to a {v} V rail.', { name: nameOf(n.ref.part), pad: n.ref.pad, v: v.toFixed(0) }),
+        [n.ref.part],
         wires.filter((w) => padKey(w.a) === padKey(n.ref) || padKey(w.b) === padKey(n.ref)).map((w) => w.id),
       );
     }
   }
 
-  if (!fc) report('NO_FC', 'fatal', 'No flight controller installed.');
+  if (!fc) report('NO_FC', 'fatal', t('No flight controller installed.'));
 
   // ── Motor routing: FC pin → ESC channel → phase wires → motor ───────────────────────────────
   const motorRoutes: (MotorRoute | null)[] = [];
@@ -257,36 +282,36 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     motorCount++;
     const outputs = onNet(netOf(id, 'PH'), 'PHASE_OUT', 'esc');
     if (outputs.length === 0) {
-      report('MOTOR_NO_ESC', 'error', `Motor ${n} has no ESC output wired to it.`, [id]);
+      report('MOTOR_NO_ESC', 'error', t('Motor {n} has no ESC output wired to it.', { n }), [id]);
       continue;
     }
     if (outputs.length > 1) {
-      report('PHASE_CONFLICT', 'fatal', `Motor ${n} is driven by ${outputs.length} ESC outputs at once; their bridges would short each other.`, [id, ...outputs.map((o) => o.ref.part)]);
+      report('PHASE_CONFLICT', 'fatal', t('Motor {n} is driven by {count} ESC outputs at once; their bridges would short each other.', { n, count: outputs.length }), [id, ...outputs.map((o) => o.ref.part)]);
       continue;
     }
     const out = outputs[0]!.ref;
     const channel = Number(out.pad.slice(3));
     const pins = onNet(netOf(out.part, `S${channel}`), 'MOTOR_OUT', 'fc').map((p) => Number(p.ref.pad.slice(1))).sort((a, b) => a - b);
-    if (pins.length === 0) report('ESC_NO_SIGNAL', 'error', `Motor ${n}: ESC channel S${channel} is not connected to a flight controller motor pin.`, [id, out.part]);
-    if (pins.length > 1) report('PINS_TIED', 'error', `FC pins ${plural(pins)} are tied together; the lowest one wins.`, ['fc']);
+    if (pins.length === 0) report('ESC_NO_SIGNAL', 'error', t('Motor {n}: ESC channel S{channel} is not connected to a flight controller motor pin.', { n, channel }), [id, out.part]);
+    if (pins.length > 1) report('PINS_TIED', 'error', t('FC pins {pins} are tied together; the lowest one wins.', { pins: joinAnd(pins.map((k) => `M${k}`)) }), ['fc']);
     const pin = pins[0] ?? 0;
     if (powered[out.part]) motorRoutes[n - 1] = { motor: n, pin, esc: out.part, channel };
     if (pin > 0) {
       motorsOnPin.set(pin, [...(motorsOnPin.get(pin) ?? []), n]);
-      if (pin !== n) report('MOTOR_PIN_REMAPPED', 'warning', `Motor ${n} is driven by FC pin M${pin}, not M${n}. Firmware must use the pin, or it will correct the wrong corner.`, [id, 'fc']);
+      if (pin !== n) report('MOTOR_PIN_REMAPPED', 'warning', t('Motor {n} is driven by FC pin M{pin}, not M{n}. Firmware must use the pin, or it will correct the wrong corner.', { n, pin }), [id, 'fc']);
     }
   }
   const onOutput = new Map<string, number[]>();
   for (const r of motorRoutes) if (r) onOutput.set(`${r.esc}#${r.channel}`, [...(onOutput.get(`${r.esc}#${r.channel}`) ?? []), r.motor]);
   for (const motors of onOutput.values()) {
     if (motors.length < 2) continue;
-    report('PHASE_SHARED', 'error', `Motors ${motors.join(' and ')} hang on one ESC output. An ESC can only commutate one rotor, so they stall.`, motors.map((m) => `motor:${m}`));
+    report('PHASE_SHARED', 'error', t('Motors {motors} hang on one ESC output. An ESC can only commutate one rotor, so they stall.', { motors: joinAnd(motors.map(String)) }), motors.map((m) => `motor:${m}`));
     for (const m of motors) motorRoutes[m - 1] = null;
   }
   for (const [pin, motors] of motorsOnPin) {
-    if (motors.length > 1) report('PIN_SHARED', 'warning', `FC pin M${pin} drives motors ${motors.join(' and ')} together.`, ['fc', ...motors.map((m) => `motor:${m}`)]);
+    if (motors.length > 1) report('PIN_SHARED', 'warning', t('FC pin M{pin} drives motors {motors} together.', { pin, motors: joinAnd(motors.map(String)) }), ['fc', ...motors.map((m) => `motor:${m}`)]);
   }
-  if (motorCount === 0) report('NO_MOTORS', 'fatal', 'No motors installed.');
+  if (motorCount === 0) report('NO_MOTORS', 'fatal', t('No motors installed.'));
 
   // ── Buses ───────────────────────────────────────────────────────────────────────────────────
   const devices: ResolvedCircuit['devices'] = {};
@@ -298,10 +323,10 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     const rxPins = onNet(txNet, 'UART_RX', 'fc').map((p) => Number(p.ref.pad.slice(2)));
     if (rxPins.length === 0) {
       if (onNet(txNet, 'UART_TX', 'fc').length > 0) {
-        report('UART_CROSSED', 'error', `${nameOf(id)}: TX is wired to the flight controller's TX. TX must go to RX.`, [id, 'fc']);
+        report('UART_CROSSED', 'error', t("{name}: TX is wired to the flight controller's TX. TX must go to RX.", { name: nameOf(id) }), [id, 'fc']);
         return { ok: false, bus: '', note: 'TX wired to TX' };
       }
-      report('UART_MISSING', 'warning', `${nameOf(id)} is not connected to a UART.`, [id]);
+      report('UART_MISSING', 'warning', t('{name} is not connected to a UART.', { name: nameOf(id) }), [id]);
       return { ok: false, bus: '', note: 'no UART' };
     }
     const n = Math.min(...rxPins);
@@ -310,29 +335,41 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     if (back) {
       // The LiDAR must be told to start scanning; a receiver or GPS streams on its own.
       const needsCommand = parts.get(id)!.kind === 'lidar';
-      report('UART_ONE_WAY', needsCommand ? 'error' : 'info', `${nameOf(id)}: RX is not wired to TX${n}. ${needsCommand ? 'It never receives the start-scan command.' : 'Data arrives, but it cannot be configured.'}`, [id]);
+      report(
+        'UART_ONE_WAY', needsCommand ? 'error' : 'info',
+        needsCommand
+          ? t('{name}: RX is not wired to TX{n}. It never receives the start-scan command.', { name: nameOf(id), n })
+          : t('{name}: RX is not wired to TX{n}. Data arrives, but it cannot be configured.', { name: nameOf(id), n }),
+        [id],
+      );
       if (needsCommand) return { ok: false, bus: `UART${n}`, note: 'no start command' };
     }
     return { ok: true, bus: `UART${n}`, note: 'online' };
   };
 
-  const bindI2c = (id: string, what: string): DeviceBinding => {
+  const bindI2c = (id: string, what?: string): DeviceBinding => {
     if (!fc) return { ok: false, bus: '', note: 'no FC' };
     const sda = onNet(netOf(id, 'SDA'), 'SDA', 'fc').length > 0;
     const scl = onNet(netOf(id, 'SCL'), 'SCL', 'fc').length > 0;
     if (sda && scl) return { ok: true, bus: 'I2C1', note: 'online' };
     if (onNet(netOf(id, 'SDA'), 'SCL', 'fc').length > 0 || onNet(netOf(id, 'SCL'), 'SDA', 'fc').length > 0) {
-      report('I2C_SWAPPED', 'error', `${what}: SDA and SCL are swapped.`, [id, 'fc']);
+      report('I2C_SWAPPED', 'error', what === undefined ? t('The compass on the GPS mast: SDA and SCL are swapped.') : t('{what}: SDA and SCL are swapped.', { what }), [id, 'fc']);
       return { ok: false, bus: '', note: 'SDA/SCL swapped' };
     }
-    report('I2C_MISSING', 'warning', fc.hasI2c ? `${what} is not connected to the I²C bus.` : `${what} needs I²C, which the ${fc.name} does not have.`, [id]);
+    report(
+      'I2C_MISSING', 'warning',
+      what === undefined
+        ? (fc.hasI2c ? t('The compass on the GPS mast is not connected to the I²C bus.') : t('The compass on the GPS mast needs I²C, which the {fc} does not have.', { fc: fc.name }))
+        : (fc.hasI2c ? t('{what} is not connected to the I²C bus.', { what }) : t('{what} needs I²C, which the {fc} does not have.', { what, fc: fc.name })),
+      [id],
+    );
     return { ok: false, bus: '', note: 'no I²C' };
   };
 
-  const bindOutput = (id: string, pad: string, source: PadNet, what: string): DeviceBinding => {
+  const bindOutput = (id: string, pad: string, source: PadNet, missing: Text): DeviceBinding => {
     const hit = onNet(netOf(id, pad), source, 'fc')[0];
     if (hit) return { ok: true, bus: hit.ref.pad, note: 'online' };
-    report('CONTROL_OPEN', 'warning', `${what} is not connected to a flight controller output.`, [id]);
+    report('CONTROL_OPEN', 'warning', t(missing), [id]);
     return { ok: false, bus: '', note: 'no control wire' };
   };
 
@@ -343,7 +380,7 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
         break;
       case 'gps':
         devices.gps = bindUart(id);
-        devices.compass = bindI2c(id, 'The compass on the GPS mast');
+        devices.compass = bindI2c(id);
         break;
       case 'lidar':
         devices.lidar = bindUart(id);
@@ -359,17 +396,17 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
         devices.sonar = bindI2c(id, spec.name);
         break;
       case 'cargo':
-        devices.cargo = bindOutput(id, 'REL', 'PWM_OUT', 'The cargo release');
+        devices.cargo = bindOutput(id, 'REL', 'PWM_OUT', 'The cargo release is not connected to a flight controller output.');
         break;
       case 'led':
-        devices.led = bindOutput(id, 'DIN', 'LED_OUT', 'The LED strip');
+        devices.led = bindOutput(id, 'DIN', 'LED_OUT', 'The LED strip is not connected to a flight controller output.');
         break;
       case 'buzzer':
-        devices.buzzer = bindOutput(id, 'BZ-', 'BUZ_OUT', 'The buzzer');
+        devices.buzzer = bindOutput(id, 'BZ-', 'BUZ_OUT', 'The buzzer is not connected to a flight controller output.');
         powered[id] = (volts.get(netOf(id, '5V')) ?? 0) >= 4.3;
         break;
       case 'camera':
-        if (spec.gimbal) devices.gimbal = bindOutput(id, 'GIM', 'PWM_OUT', 'The gimbal');
+        if (spec.gimbal) devices.gimbal = bindOutput(id, 'GIM', 'PWM_OUT', 'The gimbal is not connected to a flight controller output.');
         break;
       default:
         break;
@@ -377,7 +414,7 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
   }
   for (const [n, users] of uartUsers) {
     if (users.length < 2) continue;
-    report('UART_SHARED', 'error', `${users.map(nameOf).join(' and ')} talk over each other on UART${n}. Both are unusable.`, users);
+    report('UART_SHARED', 'error', t('{users} talk over each other on UART{n}. Both are unusable.', { users: joinAnd(users.map(nameOf)), n }), users);
     for (const id of users) {
       const key = parts.get(id)!.kind as DeviceKey;
       devices[key] = { ok: false, bus: `UART${n}`, note: 'bus conflict' };
@@ -401,12 +438,12 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
     const direct = cam === vtx;
     video.live = (direct || (throughFc && fcOn)) && powered.camera === true && powered.vtx === true;
     video.osd = video.live && throughFc && fcOn;
-    if (!direct && !throughFc) report('VIDEO_OPEN', 'warning', 'The camera signal does not reach the video transmitter.', ['camera', 'vtx']);
-    else if (!throughFc) report('NO_OSD', 'info', 'Video bypasses the flight controller, so the FPV picture has no on-screen display.', ['camera', 'vtx']);
+    if (!direct && !throughFc) report('VIDEO_OPEN', 'warning', t('The camera signal does not reach the video transmitter.'), ['camera', 'vtx']);
+    else if (!throughFc) report('NO_OSD', 'info', t('Video bypasses the flight controller, so the FPV picture has no on-screen display.'), ['camera', 'vtx']);
   }
   if (parts.has('vtx')) {
     video.antenna = onNet(netOf('vtx', 'RF'), 'RF', 'antenna').length > 0;
-    if (!video.antenna) report('NO_ANTENNA', 'warning', 'The video transmitter has no antenna. Range drops to a few metres and the output stage overheats.', ['vtx']);
+    if (!video.antenna) report('NO_ANTENNA', 'warning', t('The video transmitter has no antenna. Range drops to a few metres and the output stage overheats.'), ['vtx']);
   }
 
   // ── Analogue sensing ────────────────────────────────────────────────────────────────────────
@@ -415,8 +452,8 @@ export const solveCircuit = (build: DroneBuild): ResolvedCircuit => {
   if (fc) {
     currentSense = fcOn && onNet(netOf('fc', 'CURR'), 'CURR_OUT').some((n) => powered[n.ref.part]);
     voltageSense = fcOn && vbatNet !== null && netOf('fc', 'VBAT') === vbatNet;
-    if (fcOn && !currentSense) report('NO_CURRENT_SENSOR', 'info', 'No current sensor signal: consumed mAh stays at zero.', ['fc']);
-    if (fcOn && !voltageSense) report('NO_VOLTAGE_SENSE', 'warning', 'The flight controller cannot measure battery voltage (VBAT pad is open).', ['fc']);
+    if (fcOn && !currentSense) report('NO_CURRENT_SENSOR', 'info', t('No current sensor signal: consumed mAh stays at zero.'), ['fc']);
+    if (fcOn && !voltageSense) report('NO_VOLTAGE_SENSE', 'warning', t('The flight controller cannot measure battery voltage (VBAT pad is open).'), ['fc']);
   }
 
   const rank: Record<Severity, number> = { fatal: 0, error: 1, warning: 2, info: 3 };

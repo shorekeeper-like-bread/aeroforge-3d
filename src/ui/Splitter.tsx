@@ -1,6 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { useRef } from 'react';
 import { clamp } from '../engine/math/index.ts';
+import { t } from '../i18n/index.ts';
 
 interface SplitterProps {
   label: string;
@@ -54,7 +55,7 @@ export const Splitter = ({ label, axis, value, min, max, stops, onChange, classN
       aria-valuenow={Math.round(value * 100)}
       aria-valuemin={Math.round(min * 100)}
       aria-valuemax={Math.round(max * 100)}
-      title={`${label}: drag, or click for the next size`}
+      title={t('{label}: drag, or click for the next size', { label })}
       data-axis={axis}
       className={`splitter ${className ?? ''}`}
       onKeyDown={onKeyDown}

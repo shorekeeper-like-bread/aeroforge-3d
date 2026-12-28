@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { SPEEDS } from '../engine/sim/playback.ts';
 import { TEL_HZ } from '../engine/sim/telemetry.ts';
+import { t } from '../i18n/index.ts';
 import { Button, IconButton, Select } from '../ui/controls.tsx';
 import { arena, isArmed, playback, useArena } from './arenaStore.ts';
 import { FRAME } from './input.ts';
@@ -16,7 +17,8 @@ const TimeLine = () => {
   const live = useArena((s) => s.play === 'live');
   const span = Math.max(1, last - first);
   const ago = (last - at) / TEL_HZ;
-  const text = live || ago < 0.01 ? 'now' : `−${ago.toFixed(2)} s`;
+  const atNow = live || ago < 0.01;
+  const text = atNow ? t('now') : `−${ago.toFixed(2)} s`;
   return (
     <div className="flex min-w-32 flex-1 items-center gap-2">
       <div className="relative min-w-0 flex-1">
@@ -29,8 +31,8 @@ const TimeLine = () => {
           type="range"
           className="slider"
           data-testid="time-line"
-          aria-label="Moment on display"
-          aria-valuetext={text === 'now' ? 'now' : `${ago.toFixed(2)} seconds ago`}
+          aria-label={t('Moment on display')}
+          aria-valuetext={atNow ? t('now') : t('{seconds} seconds ago', { seconds: ago.toFixed(2) })}
           min={first}
           max={last}
           step={1}
@@ -58,22 +60,22 @@ export const Transport = () => {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-700 bg-ink-950 px-3 py-1.5">
       <div className="flex items-center gap-1.5">
-        <Button data-testid="arena-arm" tone={on ? 'danger' : 'solid'} icon="bolt" off={!running} className="w-26" title="T" onClick={() => arena.arm(!on)}>{on ? 'Disarm' : 'Arm'}</Button>
-        <Button data-testid="respawn" tone={damaged ? 'solid' : 'plain'} icon="wrench" off={!running} title="Repair everything and go back to the helipad (R)" onClick={arena.respawn}>{damaged ? 'Repair' : 'Reset'}</Button>
+        <Button data-testid="arena-arm" tone={on ? 'danger' : 'solid'} icon="bolt" off={!running} className="w-26" title="T" onClick={() => arena.arm(!on)}>{on ? t('Disarm') : t('Arm')}</Button>
+        <Button data-testid="respawn" tone={damaged ? 'solid' : 'plain'} icon="wrench" off={!running} title={t('Repair everything and go back to the helipad (R)')} onClick={arena.respawn}>{damaged ? t('Repair') : t('Reset')}</Button>
       </div>
-      <div role="group" aria-label="Time" className="flex min-w-72 flex-1 items-center gap-1">
-        <IconButton data-testid="play" icon={play === 'paused' ? 'play' : 'pause'} label={play === 'paused' ? 'Play (Space)' : 'Pause (Space)'} off={!running} onClick={() => playback.toggle()} />
-        <IconButton data-testid="step-back" icon="back" label="One picture back (comma)" off={!running} onClick={() => playback.step(-FRAME)} />
-        <IconButton icon="forward" label="One picture on (full stop)" off={!running} onClick={() => playback.step(FRAME)} />
+      <div role="group" aria-label={t('Time')} className="flex min-w-72 flex-1 items-center gap-1">
+        <IconButton data-testid="play" icon={play === 'paused' ? 'play' : 'pause'} label={play === 'paused' ? t('Play (Space)') : t('Pause (Space)')} off={!running} onClick={() => playback.toggle()} />
+        <IconButton data-testid="step-back" icon="back" label={t('One picture back (comma)')} off={!running} onClick={() => playback.step(-FRAME)} />
+        <IconButton icon="forward" label={t('One picture on (full stop)')} off={!running} onClick={() => playback.step(FRAME)} />
         <TimeLine />
-        <Select label="Speed of time" hideLabel className="w-20 shrink-0" value={speed} onChange={(e) => playback.setSpeed(Number(e.currentTarget.value))}>
+        <Select label={t('Speed of time')} hideLabel className="w-20 shrink-0" value={speed} onChange={(e) => playback.setSpeed(Number(e.currentTarget.value))}>
           {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
         </Select>
-        <Button data-testid="go-live" off={play === 'live'} title="Back to the running flight (L)" className="w-15" onClick={() => playback.goLive()}>Live</Button>
+        <Button data-testid="go-live" off={play === 'live'} title={t('Back to the running flight (L)')} className="min-w-15" onClick={() => playback.goLive()}>{t('Live')}</Button>
       </div>
       <div className="flex items-center gap-1">
-        <IconButton icon="chart" label="Blackbox and serial console" pressed={drawer} onClick={arena.toggleDrawer} />
-        <IconButton icon="gear" label="Settings of the arena" pressed={panel} onClick={arena.togglePanel} />
+        <IconButton icon="chart" label={t('Blackbox and serial console')} pressed={drawer} onClick={arena.toggleDrawer} />
+        <IconButton icon="gear" label={t('Settings of the arena')} pressed={panel} onClick={arena.togglePanel} />
       </div>
     </div>
   );

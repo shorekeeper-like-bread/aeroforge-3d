@@ -5,6 +5,7 @@ import { notify } from '../app/notices.ts';
 import { usePrograms } from '../app/programs.ts';
 import { say } from '../app/serial.ts';
 import type { Diagnostic } from '../engine/firmware/compile.ts';
+import { t } from '../i18n/index.ts';
 
 export interface Problem {
   readonly severity: 'error' | 'warning';
@@ -87,15 +88,21 @@ export const ide = {
       const result = await flashProgram(file, useBuild.getState().build);
       if (result.ok) {
         useIde.setState({ rejected: null, crash: null, drawer: 'console' });
-        notify(`${file} is on the flight controller.`, 'ok');
+        notify(t('{file} is on the flight controller.', { file }), 'ok');
         return;
       }
       useIde.setState({ rejected: { file, errors: result.errors }, drawer: 'problems' });
       const n = result.errors.length;
-      notify(`Not flashed: ${n === 1 ? 'one syntax error' : `${n} syntax errors`} in ${file}.${useFirmware.getState().image ? ' The flight controller keeps its old program.' : ''}`, 'bad');
+      const kept = Boolean(useFirmware.getState().image);
+      notify(
+        n === 1
+          ? (kept ? t('Not flashed: one syntax error in {file}. The flight controller keeps its old program.', { file }) : t('Not flashed: one syntax error in {file}.', { file }))
+          : (kept ? t('Not flashed: {n} syntax errors in {file}. The flight controller keeps its old program.', { n, file }) : t('Not flashed: {n} syntax errors in {file}.', { n, file })),
+        'bad',
+      );
     } catch (e) {
-      say('error', `The compiler could not be started: ${e instanceof Error ? e.message : String(e)}`);
-      notify('The compiler could not be started. The console has the details.', 'bad');
+      say('error', t('The compiler could not be started: {reason}', { reason: e instanceof Error ? e.message : String(e) }));
+      notify(t('The compiler could not be started. The console has the details.'), 'bad');
     }
   },
 };

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-import { IconButton } from '../ui/controls.tsx';
+import { LANGUAGES, chooseLanguage, language, t } from '../i18n/index.ts';
+import { IconButton, Select } from '../ui/controls.tsx';
 import type { IconName } from '../ui/icons.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { useRovingFocus } from '../ui/roving.ts';
@@ -15,9 +16,9 @@ import type { NoticeTone } from './notices.ts';
 import { dismissNotice, useNotice } from './notices.ts';
 
 const TABS: readonly { id: Workspace; label: string; icon: IconName }[] = [
-  { id: 'workbench', label: 'Workbench', icon: 'wrench' },
+  { id: 'workbench', label: t('Workbench'), icon: 'wrench' },
   { id: 'firmware', label: 'Firmware', icon: 'code' },
-  { id: 'arena', label: 'Flight arena', icon: 'city' },
+  { id: 'arena', label: t('Flight arena'), icon: 'city' },
 ];
 
 const TONE: Record<NoticeTone, { icon: IconName; color: string }> = {
@@ -34,7 +35,7 @@ const Notice = () => {
           <>
             <Icon name={TONE[notice.tone].icon} className={`mt-0.5 ${TONE[notice.tone].color}`} />
             <span className="pr-1">{notice.text}</span>
-            <button type="button" aria-label="Dismiss" title="Dismiss" onClick={dismissNotice} className="grid size-6 shrink-0 place-items-center rounded-md text-ink-400 [@media(hover:hover)]:hover:text-ink-100"><Icon name="close" size={14} /></button>
+            <button type="button" aria-label={t('Dismiss')} title={t('Dismiss')} onClick={dismissNotice} className="grid size-6 shrink-0 place-items-center rounded-md text-ink-400 [@media(hover:hover)]:hover:text-ink-100"><Icon name="close" size={14} /></button>
           </>
         )}
       </p>
@@ -51,7 +52,7 @@ const BuildMenu = () => {
   return (
     <div className="flex min-w-0 items-center gap-1 [&>button]:shrink-0">
       <label className="min-w-0">
-        <span className="sr-only">Build name</span>
+        <span className="sr-only">{t('Build name')}</span>
         <input
           className="h-8 w-56 max-w-full truncate rounded-md border border-transparent bg-transparent px-2 text-right text-ink-200 focus:border-ink-600 focus:bg-ink-950 focus:text-left max-md:hidden [@media(hover:hover)]:hover:border-ink-600"
           value={name}
@@ -62,10 +63,10 @@ const BuildMenu = () => {
           }}
         />
       </label>
-      <IconButton icon="undo" label="Undo (Ctrl+Z)" off={!canUndo} onClick={undo} />
-      <IconButton icon="redo" label="Redo (Ctrl+Y)" off={!canRedo} onClick={redo} />
-      <IconButton icon="open" label="Open a build file" onClick={() => file.current?.click()} />
-      <IconButton icon="save" label="Save the build as a file" onClick={actions.save} />
+      <IconButton icon="undo" label={t('Undo (Ctrl+Z)')} off={!canUndo} onClick={undo} />
+      <IconButton icon="redo" label={t('Redo (Ctrl+Y)')} off={!canRedo} onClick={redo} />
+      <IconButton icon="open" label={t('Open a build file')} onClick={() => file.current?.click()} />
+      <IconButton icon="save" label={t('Save the build as a file')} onClick={actions.save} />
       <input
         ref={file}
         type="file"
@@ -99,21 +100,34 @@ export const App = () => {
         <p className="flex shrink-0 items-center gap-2 font-display text-[19px] font-bold tracking-tight whitespace-nowrap text-ink-100 max-sm:hidden">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-6" /><span className="max-lg:sr-only">AEROFORGE-3D</span>
         </p>
-        <div ref={tabs} role="tablist" aria-label="Workspaces" focusgroup="tablist nomemory" className="flex shrink-0">
-          {TABS.map((t) => (
-            <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={workspace === t.id} focusgroupstart={workspace === t.id ? '' : undefined} className="tab" onClick={() => openWorkspace(t.id)}>
-              <Icon name={t.icon} />
-              <span className="max-sm:sr-only">{t.label}</span>
+        <div ref={tabs} role="tablist" aria-label={t('Workspaces')} focusgroup="tablist nomemory" className="flex shrink-0">
+          {TABS.map((tab) => (
+            <button key={tab.id} id={`tab-${tab.id}`} type="button" role="tab" aria-selected={workspace === tab.id} focusgroupstart={workspace === tab.id ? '' : undefined} className="tab" onClick={() => openWorkspace(tab.id)}>
+              <Icon name={tab.icon} />
+              <span className="max-sm:sr-only">{tab.label}</span>
             </button>
           ))}
         </div>
         <span className="flex-1" />
         <BuildMenu />
+        <Select
+          label={t('Language')}
+          hideLabel
+          data-testid="language"
+          className="w-28 shrink-0"
+          value={language}
+          onChange={(e) => {
+            const picked = LANGUAGES.find((l) => l.id === e.currentTarget.value);
+            if (picked) chooseLanguage(picked.id);
+          }}
+        >
+          {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </Select>
       </header>
       <main className="relative min-h-0 flex-1">
-        {TABS.map((t) => (
-          <section key={t.id} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={workspace !== t.id} className="h-full">
-            {workspace === t.id && PANEL[t.id]()}
+        {TABS.map((tab) => (
+          <section key={tab.id} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden={workspace !== tab.id} className="h-full">
+            {workspace === tab.id && PANEL[tab.id]()}
           </section>
         ))}
       </main>

@@ -1,3 +1,5 @@
+import type { Text } from '../../i18n/index.ts';
+import { t } from '../../i18n/index.ts';
 import type { ComponentSpec, FrameSpec, QuarterTurn, Rotation, SocketSpec } from '../catalog/types.ts';
 import { findComponent, getComponent, getFrame } from '../catalog/registry.ts';
 import { clamp } from '../math/index.ts';
@@ -179,12 +181,20 @@ export interface LoadResult {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const SETTING: Record<keyof PartConfig, string> = {
-  slideM: 'rail position', yawDeg: 'mounting angle', tiltDeg: 'tilt', spin: 'motor direction', hand: 'propeller type', vtxPowerMw: 'transmit power', lidarAzimuths: 'beam count',
+const CORRECTED: Record<keyof PartConfig, Text> = {
+  slideM: 'Corrected the rail position of "{label}".',
+  yawDeg: 'Corrected the mounting angle of "{label}".',
+  tiltDeg: 'Corrected the tilt of "{label}".',
+  spin: 'Corrected the motor direction of "{label}".',
+  hand: 'Corrected the propeller type of "{label}".',
+  vtxPowerMw: 'Corrected the transmit power of "{label}".',
+  lidarAzimuths: 'Corrected the beam count of "{label}".',
 };
 
+const CONFIG_KEYS: readonly (keyof PartConfig)[] = ['slideM', 'yawDeg', 'tiltDeg', 'spin', 'hand', 'vtxPowerMw', 'lidarAzimuths'];
+
 /** Reads the settings of a part. Values it has to change are passed to `corrected`. */
-const readConfig = (raw: unknown, corrected: (setting: string) => void): PartConfig => {
+const readConfig = (raw: unknown, corrected: (setting: keyof PartConfig) => void): PartConfig => {
   const out: PartConfig = {};
   if (!isRecord(raw)) return out;
   const num = (k: string): number | undefined => (typeof raw[k] === 'number' && Number.isFinite(raw[k]) ? raw[k] : undefined);
@@ -200,7 +210,7 @@ const readConfig = (raw: unknown, corrected: (setting: string) => void): PartCon
   if (mw !== undefined) out.vtxPowerMw = clamp(mw, 25, 1000);
   const az = num('lidarAzimuths');
   if (az !== undefined) out.lidarAzimuths = Math.round(clamp(az, 24, 72));
-  for (const k of Object.keys(SETTING) as (keyof PartConfig)[]) if (raw[k] !== undefined && raw[k] !== out[k]) corrected(SETTING[k]);
+  for (const k of CONFIG_KEYS) if (raw[k] !== undefined && raw[k] !== out[k]) corrected(k);
   return out;
 };
 
@@ -210,27 +220,27 @@ export const parseBuild = (json: string): LoadResult => {
   try {
     raw = JSON.parse(json);
   } catch {
-    return { build: null, problems: ['The file is not valid JSON.'] };
+    return { build: null, problems: [t('The file is not valid JSON.')] };
   }
   if (!isRecord(raw) || raw.version !== 1 || typeof raw.frameId !== 'string' || !Array.isArray(raw.parts) || !Array.isArray(raw.wires)) {
-    return { build: null, problems: ['The file is not an AEROFORGE build (version 1).'] };
+    return { build: null, problems: [t('The file is not an AEROFORGE build (version 1).')] };
   }
   const frame = findComponent(raw.frameId);
-  if (frame?.kind !== 'frame') return { build: null, problems: [`Unknown frame "${raw.frameId}".`] };
+  if (frame?.kind !== 'frame') return { build: null, problems: [t('Unknown frame "{id}".', { id: raw.frameId })] };
   const problems: string[] = [];
   const parts: PartInstance[] = [];
   for (const p of raw.parts as unknown[]) {
     if (!isRecord(p) || typeof p.socketId !== 'string' || typeof p.componentId !== 'string') {
-      problems.push('Skipped a malformed part entry.');
+      problems.push(t('Skipped a malformed part entry.'));
       continue;
     }
     const spec = findComponent(p.componentId);
     const socket = frame.sockets.find((s) => s.id === p.socketId);
     if (!spec || !socket || spec.kind !== socket.accepts || parts.some((x) => x.socketId === p.socketId)) {
-      problems.push(`Skipped "${p.componentId}" in socket "${p.socketId}".`);
+      problems.push(t('Skipped "{component}" in socket "{socket}".', { component: p.componentId, socket: p.socketId }));
       continue;
     }
-    parts.push({ socketId: p.socketId, componentId: p.componentId, config: readConfig(p.config, (what) => problems.push(`Corrected the ${what} of "${socket.label}".`)) });
+    parts.push({ socketId: p.socketId, componentId: p.componentId, config: readConfig(p.config, (k) => problems.push(t(CORRECTED[k], { label: socket.label }))) });
   }
   // Settings missing from the file fall back to the defaults the Workbench would have used.
   const shell: DroneBuild = { version: 1, name: '', frameId: raw.frameId, parts, wires: [] };
@@ -242,7 +252,7 @@ export const parseBuild = (json: string): LoadResult => {
     const a = isRecord(w) ? ref(w.a) : null;
     const b = isRecord(w) ? ref(w.b) : null;
     if (!a || !b || !padExists(parts, a) || !padExists(parts, b) || padKey(a) === padKey(b)) {
-      problems.push('Skipped a wire whose pads do not exist.');
+      problems.push(t('Skipped a wire whose pads do not exist.'));
       continue;
     }
     const wire = makeWire(a, b);

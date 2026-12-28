@@ -1,12 +1,13 @@
 import { analyse } from '../app/analysis.ts';
 import { useBuild } from '../app/buildStore.ts';
 import { CATALOG, getComponent, getFrame } from '../engine/catalog/registry.ts';
-import type { ComponentSpec, QuarterTurn, Rotation } from '../engine/catalog/types.ts';
+import type { ComponentKind, ComponentSpec, QuarterTurn, Rotation } from '../engine/catalog/types.ts';
 import type { DroneBuild, PartConfig, PartInstance } from '../engine/workbench/build.ts';
 import { MAX_SLIDE_M, findPart, getSocket, updateConfig } from '../engine/workbench/build.ts';
 import type { Fit } from '../engine/workbench/compat.ts';
 import { checkFit } from '../engine/workbench/compat.ts';
 import type { Severity } from '../engine/workbench/circuitGraph.ts';
+import { t } from '../i18n/index.ts';
 import { Button, Choice, IconButton, Section, Select, Slider } from '../ui/controls.tsx';
 import type { IconName } from '../ui/icons.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -15,10 +16,18 @@ import { bench, useBench } from './benchStore.ts';
 import { kindName, mountLabel, partName, specRows } from './describe.ts';
 import { PadTable, RoutingPanel, WirePanel } from './WiringPanels.tsx';
 
-const SPIN: readonly { value: Rotation; label: string; title: string }[] = [{ value: 'CW', label: 'CW', title: 'Clockwise seen from above' }, { value: 'CCW', label: 'CCW', title: 'Counter-clockwise seen from above' }];
+const SPIN: readonly { value: Rotation; label: string; title: string }[] = [
+  { value: 'CW', label: 'CW', title: t('Clockwise seen from above') },
+  { value: 'CCW', label: 'CCW', title: t('Counter-clockwise seen from above') },
+];
 const FIT: Record<Fit, { tone: string; icon: IconName; word: string }> = {
-  ok: { tone: 'text-ok', icon: 'check', word: 'Fits' }, warn: { tone: 'text-warn', icon: 'warning', word: 'Fits, with a warning' }, bad: { tone: 'text-bad', icon: 'error', word: 'Does not fit' },
+  ok: { tone: 'text-ok', icon: 'check', word: t('Fits') }, warn: { tone: 'text-warn', icon: 'warning', word: t('Fits, with a warning') }, bad: { tone: 'text-bad', icon: 'error', word: t('Does not fit') },
 };
+const FIT_TITLE: Record<ComponentKind, string> = {
+  frame: t('Fit frame'), motor: t('Fit motor'), prop: t('Fit propeller'), esc: t('Fit esc'), fc: t('Fit flight controller'), pdb: t('Fit power board'), rx: t('Fit receiver'), battery: t('Fit battery'), gps: t('Fit gps and compass'),
+  baro: t('Fit barometer'), flow: t('Fit flow sensor'), lidar: t('Fit lidar'), sonar: t('Fit proximity ring'), camera: t('Fit camera'), vtx: t('Fit video transmitter'), antenna: t('Fit antenna'), cargo: t('Fit cargo pod'), led: t('Fit led strip'), buzzer: t('Fit buzzer'),
+};
+const INERTIA_AXES = [t('Smallest'), t('Middle'), t('Largest')] as const;
 
 /** Mounts for the component picked in the catalog. The same choice as in the 3D view, for keyboard and screen reader. */
 const PlacePanel = ({ id }: { id: string }) => {
@@ -28,12 +37,12 @@ const PlacePanel = ({ id }: { id: string }) => {
   const fits = sockets.map((s) => ({ s, ...checkFit(build, id, s.id) }));
   const common = fits.length > 1 && fits.every((f) => f.reasons.join() === fits[0]!.reasons.join());
   return (
-    <Section title={`Fit ${kindName(spec.kind).toLowerCase()}`} aside={<IconButton icon="close" label="Cancel" onClick={() => bench.pick(null)} />}>
+    <Section title={FIT_TITLE[spec.kind]} aside={<IconButton icon="close" label={t('Cancel')} onClick={() => bench.pick(null)} />}>
       <p className="text-ink-100">{spec.name}</p>
-      <p className="mb-3 text-[13px] text-ink-400">Click a highlighted mount, or choose it here.</p>
-      {sockets.length === 0 && <p className="text-warn">This frame has no mount for it.</p>}
+      <p className="mb-3 text-[13px] text-ink-400">{t('Click a highlighted mount, or choose it here.')}</p>
+      {sockets.length === 0 && <p className="text-warn">{t('This frame has no mount for it.')}</p>}
       {common && fits[0]!.reasons.length > 0 && <p className={`mb-3 ${FIT[fits[0]!.fit].tone}`}>{fits[0]!.reasons.join(' ')}</p>}
-      {actions.canPlaceAll(id) && <Button tone="solid" className="mb-2 w-full" onClick={() => actions.placeAll(id)}>Fit to all arms</Button>}
+      {actions.canPlaceAll(id) && <Button tone="solid" className="mb-2 w-full" onClick={() => actions.placeAll(id)}>{t('Fit to all arms')}</Button>}
       <ul className="grid gap-1">
         {fits.map(({ s, fit, reasons }) => {
           const old = findPart(build, s.id);
@@ -49,7 +58,7 @@ const PlacePanel = ({ id }: { id: string }) => {
                 <span className="min-w-0">
                   <span className="block text-ink-100">{s.label}<span className="sr-only">, {FIT[fit].word}</span></span>
                   {!common && reasons.length > 0 && <span className="block text-[13px] text-ink-300">{reasons.join(' ')}</span>}
-                  {old && <span className="block text-[13px] text-ink-400">Replaces {getComponent(old.componentId).name}</span>}
+                  {old && <span className="block text-[13px] text-ink-400">{t('Replaces {name}', { name: getComponent(old.componentId).name })}</span>}
                 </span>
               </button>
             </li>
@@ -65,40 +74,40 @@ const Settings = ({ build, part, spec }: { build: DroneBuild; part: PartInstance
   const c = part.config;
   const set = (patch: PartConfig, merge?: string): void => edit((b) => updateConfig(b, part.socketId, patch), merge && `${merge}:${part.socketId}`);
   switch (spec.kind) {
-    case 'motor': return <Choice label="Direction of rotation" value={c.spin ?? 'CW'} options={SPIN} onChange={(spin) => set({ spin })} />;
+    case 'motor': return <Choice label={t('Direction of rotation')} value={c.spin ?? 'CW'} options={SPIN} onChange={(spin) => set({ spin })} />;
     case 'prop': {
       const motor = findPart(build, part.socketId.replace('prop:', 'motor:'))?.config.spin;
       return (
         <>
-          <Choice label="Propeller made for" value={c.hand ?? 'CCW'} options={SPIN} onChange={(hand) => set({ hand })} />
-          {motor && motor !== c.hand && <p className="mt-2 text-warn">The motor turns {motor}. This propeller pushes the wrong way.</p>}
+          <Choice label={t('Propeller made for')} value={c.hand ?? 'CCW'} options={SPIN} onChange={(hand) => set({ hand })} />
+          {motor && motor !== c.hand && <p className="mt-2 text-warn">{t('The motor turns {motor}. This propeller pushes the wrong way.', { motor })}</p>}
         </>
       );
     }
     case 'fc':
       return (
         <>
-          <Choice<QuarterTurn> label="Mounting angle" value={c.yawDeg ?? 0} options={([0, 90, 180, 270] as const).map((v) => ({ value: v, label: `${v}°` }))} onChange={(yawDeg) => set({ yawDeg })} />
-          {(c.yawDeg ?? 0) !== 0 && <p className="mt-2 text-warn">The gyro turns with the board. The firmware has to undo {c.yawDeg}°.</p>}
+          <Choice<QuarterTurn> label={t('Mounting angle')} value={c.yawDeg ?? 0} options={([0, 90, 180, 270] as const).map((v) => ({ value: v, label: `${v}°` }))} onChange={(yawDeg) => set({ yawDeg })} />
+          {(c.yawDeg ?? 0) !== 0 && <p className="mt-2 text-warn">{t('The gyro turns with the board. The firmware has to undo {deg}°.', { deg: c.yawDeg ?? 0 })}</p>}
         </>
       );
     case 'battery': case 'cargo':
       return (
         <Slider
-          label="Position on the rail" centred min={-MAX_SLIDE_M * 1000} max={MAX_SLIDE_M * 1000} value={Math.round((c.slideM ?? 0) * 1000)}
-          format={(v) => (v === 0 ? 'centred' : `${Math.abs(v)} mm ${v < 0 ? 'forward' : 'aft'}`)} onChange={(v) => actions.slide(part.socketId, v / 1000)}
+          label={t('Position on the rail')} centred min={-MAX_SLIDE_M * 1000} max={MAX_SLIDE_M * 1000} value={Math.round((c.slideM ?? 0) * 1000)}
+          format={(v) => (v === 0 ? t('centred') : v < 0 ? t('{mm} mm forward', { mm: Math.abs(v) }) : t('{mm} mm aft', { mm: Math.abs(v) }))} onChange={(v) => actions.slide(part.socketId, v / 1000)}
         />
       );
-    case 'camera': return spec.gimbal ? null : <Slider label="Camera tilt" min={0} max={spec.maxTiltDeg} value={c.tiltDeg ?? 0} format={(v) => `${v}°`} onChange={(tiltDeg) => set({ tiltDeg }, 'tilt')} />;
+    case 'camera': return spec.gimbal ? null : <Slider label={t('Camera tilt')} min={0} max={spec.maxTiltDeg} value={c.tiltDeg ?? 0} format={(v) => `${v}°`} onChange={(tiltDeg) => set({ tiltDeg }, 'tilt')} />;
     case 'vtx':
       return (
-        <Select label="Transmit power" value={c.vtxPowerMw ?? 200} onChange={(e) => set({ vtxPowerMw: Number(e.currentTarget.value) })}>
+        <Select label={t('Transmit power')} value={c.vtxPowerMw ?? 200} onChange={(e) => set({ vtxPowerMw: Number(e.currentTarget.value) })}>
           {[...new Set([...spec.powerLevelsMw, c.vtxPowerMw ?? 200])].sort((a, b) => a - b).map((p) => <option key={p} value={p}>{p} mW</option>)}
         </Select>
       );
     case 'lidar':
       return (
-        <Select label="Beams per ring" value={c.lidarAzimuths ?? 48} onChange={(e) => set({ lidarAzimuths: Number(e.currentTarget.value) })}>
+        <Select label={t('Beams per ring')} value={c.lidarAzimuths ?? 48} onChange={(e) => set({ lidarAzimuths: Number(e.currentTarget.value) })}>
           {[...new Set([...spec.azimuthOptions, c.lidarAzimuths ?? 48])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n}</option>)}
         </Select>
       );
@@ -107,7 +116,7 @@ const Settings = ({ build, part, spec }: { build: DroneBuild; part: PartInstance
 };
 
 const Specs = ({ spec }: { spec: ComponentSpec }) => (
-  <Section title="Data">
+  <Section title={t('Data')}>
     <dl className="grid gap-1">
       {specRows(spec).map(([k, v]) => (
         <div key={k} className="flex justify-between gap-3"><dt className="text-ink-400">{k}</dt><dd className="text-right font-mono text-[13px] tabular-nums text-ink-100">{v}</dd></div>
@@ -122,11 +131,11 @@ const PartPanel = ({ id, wiring }: { id: string; wiring: boolean }) => {
     const f = getFrame(build.frameId);
     return (
       <>
-        <Section title="Frame" aside={<IconButton icon="close" label="Deselect" onClick={() => bench.select(null)} />}>
-          <Select label="Frame" hideLabel value={f.id} onChange={(e) => actions.frame(e.currentTarget.value)}>
+        <Section title={t('Frame')} aside={<IconButton icon="close" label={t('Deselect')} onClick={() => bench.select(null)} />}>
+          <Select label={t('Frame')} hideLabel value={f.id} onChange={(e) => actions.frame(e.currentTarget.value)}>
             {CATALOG.filter((c) => c.kind === 'frame').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
-          <p className="mt-2 text-ink-300">{f.summary}</p>
+          <p className="mt-2 text-ink-300">{t(f.summary)}</p>
         </Section>
         <Specs spec={f} />
       </>
@@ -141,18 +150,18 @@ const PartPanel = ({ id, wiring }: { id: string; wiring: boolean }) => {
   const alternatives = CATALOG.filter((c) => c.kind === spec.kind);
   return (
     <>
-      <Section title={mountLabel(build, id)} aside={<IconButton icon="close" label="Deselect" onClick={() => bench.select(null)} />}>
+      <Section title={mountLabel(build, id)} aside={<IconButton icon="close" label={t('Deselect')} onClick={() => bench.select(null)} />}>
         <Select label={kindName(spec.kind)} hideLabel value={spec.id} onChange={(e) => actions.place(e.currentTarget.value, id)}>
           {alternatives.map((c) => <option key={c.id} value={c.id} disabled={checkFit(build, c.id, id).fit === 'bad'}>{c.name}</option>)}
         </Select>
-        <p className="mt-2 text-ink-300">{spec.summary}</p>
+        <p className="mt-2 text-ink-300">{t(spec.summary)}</p>
         {reasons.length > 0 && <p className={`mt-2 ${FIT[fit].tone}`}>{reasons.join(' ')}</p>}
         <div className="mt-3 flex gap-2">
-          {actions.canPlaceAll(spec.id) && <Button className="flex-1" onClick={() => actions.placeAll(spec.id)}>Fit to all arms</Button>}
-          <Button tone="danger" icon="trash" className="flex-1" onClick={actions.remove}>Remove</Button>
+          {actions.canPlaceAll(spec.id) && <Button className="flex-1" onClick={() => actions.placeAll(spec.id)}>{t('Fit to all arms')}</Button>}
+          <Button tone="danger" icon="trash" className="flex-1" onClick={actions.remove}>{t('Remove')}</Button>
         </div>
       </Section>
-      {hasSettings && <Section title="Adjust">{settings}</Section>}
+      {hasSettings && <Section title={t('Adjust')}>{settings}</Section>}
       {wiring ? <PadTable part={id} /> : <Specs spec={spec} />}
       {wiring ? <Specs spec={spec} /> : getSocket(getFrame(build.frameId), id) && <PadTable part={id} />}
     </>
@@ -166,8 +175,8 @@ const Overview = () => {
   const { values } = model.inertia.eigenSymmetric();
   return (
     <>
-      <Section title="Build">
-        <p className="text-ink-300">Click a part to adjust it. Pick one from the parts list to fit or replace it.</p>
+      <Section title={t('Build')}>
+        <p className="text-ink-300">{t('Click a part to adjust it. Pick one from the parts list to fit or replace it.')}</p>
         <ul className="mt-3 -mx-2 grid grid-cols-[minmax(0,1fr)] gap-0.5">
           {[{ socketId: 'frame', componentId: build.frameId }, ...build.parts.filter((p) => !/^(motor|prop|esc):[2-9]$/.test(p.socketId))].map((p) => {
             const many = /^(motor|prop|esc):1$/.exec(p.socketId)?.[1];
@@ -183,10 +192,10 @@ const Overview = () => {
           })}
         </ul>
       </Section>
-      <Section title="Moments of inertia" aside={<span className="text-[13px] text-ink-400">kg·cm²</span>}>
-        <p className="mb-2 text-[13px] text-ink-400">About the centre of mass, along the principal axes.</p>
+      <Section title={t('Moments of inertia')} aside={<span className="text-[13px] text-ink-400">kg·cm²</span>}>
+        <p className="mb-2 text-[13px] text-ink-400">{t('About the centre of mass, along the principal axes.')}</p>
         <dl className="grid grid-cols-3 gap-2">
-          {['Smallest', 'Middle', 'Largest'].map((k, i) => (
+          {INERTIA_AXES.map((k, i) => (
             <div key={k}><dt className="text-[13px] text-ink-400">{k}</dt><dd className="font-mono tabular-nums text-ink-100">{(values[i]! * 1e4).toFixed(1)}</dd></div>
           ))}
         </dl>
@@ -196,8 +205,8 @@ const Overview = () => {
 };
 
 const RANK: Record<Severity, { order: number; icon: IconName; tone: string; word: string }> = {
-  fatal: { order: 0, icon: 'bolt', tone: 'text-bad', word: 'Prevents arming' }, error: { order: 1, icon: 'error', tone: 'text-warn', word: 'Fault' }, warning: { order: 2, icon: 'warning', tone: 'text-warn', word: 'Warning' },
-  info: { order: 3, icon: 'info', tone: 'text-ink-400', word: 'Note' },
+  fatal: { order: 0, icon: 'bolt', tone: 'text-bad', word: t('Prevents arming') }, error: { order: 1, icon: 'error', tone: 'text-warn', word: t('Fault') }, warning: { order: 2, icon: 'warning', tone: 'text-warn', word: t('Warning') },
+  info: { order: 3, icon: 'info', tone: 'text-ink-400', word: t('Note') },
 };
 
 interface Finding {
@@ -229,13 +238,13 @@ const Checks = () => {
     } else if (f.part) bench.select(f.part);
   };
   return (
-    <section aria-label="Pre-flight check" className="shrink-0 border-t border-ink-700 bg-ink-850 px-4 py-3 lg:max-h-[38%] lg:overflow-y-auto lg:overscroll-contain">
+    <section aria-label={t('Pre-flight check')} className="shrink-0 border-t border-ink-700 bg-ink-850 px-4 py-3 lg:max-h-[38%] lg:overflow-y-auto lg:overscroll-contain">
       <header className="mb-1 flex items-center justify-between">
-        <h2 className="eyebrow">Pre-flight check</h2>
-        <span className="text-[13px] tabular-nums text-ink-400">{list.length === 0 ? '' : `${list.length} ${list.length === 1 ? 'finding' : 'findings'}`}</span>
+        <h2 className="eyebrow">{t('Pre-flight check')}</h2>
+        <span className="text-[13px] tabular-nums text-ink-400">{list.length === 0 ? '' : list.length === 1 ? t('1 finding') : t('{n} findings', { n: list.length })}</span>
       </header>
       {list.length === 0 ? (
-        <p className="flex items-center gap-2 text-ok"><Icon name="check" />Everything is mounted and wired.</p>
+        <p className="flex items-center gap-2 text-ok"><Icon name="check" />{t('Everything is mounted and wired.')}</p>
       ) : (
         <ul className="grid gap-0.5">
           {list.map((f) => (
@@ -258,7 +267,7 @@ export const Inspector = () => {
   const { pending, selection, wire, mode } = useBench();
   const selectedWire = wire ? build.wires.find((w) => w.id === wire) : undefined;
   return (
-    <aside aria-label="Inspector" className="flex min-h-0 flex-col border-ink-700 bg-ink-900 max-lg:order-2 max-lg:shrink-0 max-lg:border-t lg:border-l">
+    <aside aria-label={t('Inspector')} className="flex min-h-0 flex-col border-ink-700 bg-ink-900 max-lg:order-2 max-lg:shrink-0 max-lg:border-t lg:border-l">
       <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
         {pending ? (
           <PlacePanel id={pending} />

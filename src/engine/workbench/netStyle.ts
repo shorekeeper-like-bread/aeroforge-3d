@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.ts';
 import type { PadNet } from '../catalog/types.ts';
 import { findComponent } from '../catalog/registry.ts';
 import type { DroneBuild, PadRef, Wire } from './build.ts';
@@ -7,19 +8,19 @@ import { findPart } from './build.ts';
 export type NetClass = 'vbat' | 'gnd' | '5v' | '12v' | 'signal' | 'phase' | 'uart' | 'i2c' | 'spi' | 'video' | 'sense' | 'aux' | 'rf';
 
 export const NET_STYLE: Record<NetClass, { label: string; color: string }> = {
-  vbat: { label: 'Battery +', color: '#ff4d3d' },
-  gnd: { label: 'Ground', color: '#5a646b' },
+  vbat: { label: t('Battery +'), color: '#ff4d3d' },
+  gnd: { label: t('Ground'), color: '#5a646b' },
   '5v': { label: '5 V', color: '#ff9a2e' },
   '12v': { label: '12 V', color: '#ffd23e' },
-  signal: { label: 'Motor signal', color: '#f2f5f7' },
-  phase: { label: 'Motor phases', color: '#7fa8c9' },
+  signal: { label: t('Motor signal'), color: '#f2f5f7' },
+  phase: { label: t('Motor phases'), color: '#7fa8c9' },
   uart: { label: 'UART', color: '#39d98a' },
   i2c: { label: 'I²C', color: '#b18cff' },
   spi: { label: 'SPI', color: '#ff7ac0' },
-  video: { label: 'Video', color: '#dfe36a' },
-  sense: { label: 'Current sense', color: '#8fd3ff' },
-  aux: { label: 'LED, buzzer, servo', color: '#5fd0d6' },
-  rf: { label: 'Antenna', color: '#d9a84a' },
+  video: { label: t('Video'), color: '#dfe36a' },
+  sense: { label: t('Current sense'), color: '#8fd3ff' },
+  aux: { label: t('LED, buzzer, servo'), color: '#5fd0d6' },
+  rf: { label: t('Antenna'), color: '#d9a84a' },
 };
 
 const CLASS: Record<PadNet, NetClass> = {

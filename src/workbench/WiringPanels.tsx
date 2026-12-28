@@ -9,6 +9,7 @@ import type { DeviceKey } from '../engine/workbench/circuitGraph.ts';
 import type { NetClass } from '../engine/workbench/netStyle.ts';
 import { NET_STYLE, belongTogether, netClass, padNet, wireClass } from '../engine/workbench/netStyle.ts';
 import { allPads, wiresAt } from '../engine/workbench/wiring.ts';
+import { t } from '../i18n/index.ts';
 import { Button, IconButton, Section } from '../ui/controls.tsx';
 import { actions } from './actions.ts';
 import { bench } from './benchStore.ts';
@@ -36,7 +37,7 @@ const PadOptions = ({ build, from, net }: { build: DroneBuild; from: PadRef; net
   return (
     <>
       {fits.length > 0 && (
-        <optgroup label="Belongs here">
+        <optgroup label={t('Belongs here')}>
           {fits.map((p) => <option key={padKey(p.ref)} value={padKey(p.ref)}>{padName(p.ref)}</option>)}
         </optgroup>
       )}
@@ -63,18 +64,21 @@ export const WirePanel = ({ wire }: { wire: Wire }) => {
   const [a, b] = [padNet(build, wire.a), padNet(build, wire.b)];
   const odd = a !== null && b !== null && !belongTogether(a, b);
   return (
-    <Section title="Wire" aside={<IconButton icon="close" label="Deselect" onClick={() => bench.selectWire(null)} />}>
+    <Section title={t('Selected wire')} aside={<IconButton icon="close" label={t('Deselect')} onClick={() => bench.selectWire(null)} />}>
       <p className="mb-3 flex items-center gap-2 text-ink-300"><Swatch net={net} />{NET_STYLE[net].label}</p>
       <div className="grid gap-3">
-        {(['a', 'b'] as const).map((end) => (
-          <label key={end} className="grid gap-1">
-            <span className="text-ink-300">{end === 'a' ? 'From' : 'To'}{(end === 'a' ? a : b) && <span className="text-ink-400">, {netName((end === 'a' ? a : b)!)}</span>}</span>
-            <PadSelect build={build} label={end === 'a' ? 'From pad' : 'To pad'} value={wire[end]} fixed={wire[end === 'a' ? 'b' : 'a']} onPick={(to) => to && actions.rewire(wire.id, end, to)} />
-          </label>
-        ))}
+        {(['a', 'b'] as const).map((end) => {
+          const endNet = end === 'a' ? a : b;
+          return (
+            <label key={end} className="grid gap-1">
+              <span className="text-ink-300">{end === 'a' ? t('From') : t('To')}{endNet && <span className="text-ink-400">, {netName(endNet)}</span>}</span>
+              <PadSelect build={build} label={end === 'a' ? t('From pad') : t('To pad')} value={wire[end]} fixed={wire[end === 'a' ? 'b' : 'a']} onPick={(to) => to && actions.rewire(wire.id, end, to)} />
+            </label>
+          );
+        })}
       </div>
-      {odd && <p className="mt-3 text-warn">These two pads do not belong together. The drone will behave exactly as it is soldered.</p>}
-      <Button tone="danger" icon="trash" className="mt-3 w-full" onClick={actions.remove}>Remove wire</Button>
+      {odd && <p className="mt-3 text-warn">{t('These two pads do not belong together. The drone will behave exactly as it is soldered.')}</p>}
+      <Button tone="danger" icon="trash" className="mt-3 w-full" onClick={actions.remove}>{t('Remove wire')}</Button>
     </Section>
   );
 };
@@ -87,7 +91,7 @@ export const PadTable = ({ part }: { part: string }) => {
   if (!instance) return null;
   const pads = allPads(build).filter((p) => p.ref.part === part);
   return (
-    <Section title="Connections" aside={<span className="text-[13px] text-ink-400">{pads.length} {pads.length === 1 ? 'pad' : 'pads'}</span>}>
+    <Section title={t('Connections')} aside={<span className="text-[13px] text-ink-400">{pads.length === 1 ? t('1 pad') : t('{n} pads', { n: pads.length })}</span>}>
       <ul className="grid gap-1.5">
         {pads.map((p) => {
           const list = wiresAt(build, p.ref);
@@ -99,14 +103,14 @@ export const PadTable = ({ part }: { part: string }) => {
                   <PadSelect
                     key={w.wire.id}
                     build={build}
-                    label={`${p.ref.pad} connects to`}
+                    label={t('{pad} connects to', { pad: p.ref.pad })}
                     value={w.other}
                     fixed={p.ref}
-                    open="Remove wire"
+                    open={t('Remove wire')}
                     onPick={(to) => (to ? actions.rewire(w.wire.id, w.end === 'a' ? 'b' : 'a', to) : edit((b) => removeWire(b, w.wire.id)))}
                   />
                 ))}
-                {list.length === 0 && <PadSelect build={build} label={`Connect ${p.ref.pad} to`} value={null} fixed={p.ref} open="Open" onPick={(to) => to && edit((b) => addWire(b, p.ref, to))} />}
+                {list.length === 0 && <PadSelect build={build} label={t('Connect {pad} to', { pad: p.ref.pad })} value={null} fixed={p.ref} open={t('Open')} onPick={(to) => to && edit((b) => addWire(b, p.ref, to))} />}
               </span>
             </li>
           );
@@ -117,7 +121,7 @@ export const PadTable = ({ part }: { part: string }) => {
 };
 
 const DEVICE: Record<DeviceKey, string> = {
-  rx: 'Receiver', gps: 'GPS', compass: 'Compass', baro: 'Barometer', flow: 'Flow sensor', lidar: 'LiDAR', sonar: 'Proximity ring', cargo: 'Cargo release', gimbal: 'Gimbal', led: 'LEDs', buzzer: 'Buzzer',
+  rx: t('Receiver'), gps: 'GPS', compass: t('Compass'), baro: t('Barometer'), flow: t('Flow sensor'), lidar: 'LiDAR', sonar: t('Proximity ring'), cargo: t('Cargo release'), gimbal: t('Gimbal'), led: t('LEDs'), buzzer: t('Buzzer'),
 };
 
 /** Which FC pin reaches which motor, and which bus every device ended up on. Read from the solved circuit, not from the wire list. */
@@ -130,8 +134,8 @@ export const RoutingPanel = () => {
   const devices = Object.entries(circuit.devices) as [DeviceKey, NonNullable<(typeof circuit.devices)[DeviceKey]>][];
   return (
     <>
-      <Section title="Motor outputs">
-        <p className="mb-2 text-[13px] text-ink-400">The firmware writes to pins. Pick the pin that is soldered to each motor.</p>
+      <Section title={t('Motor outputs')}>
+        <p className="mb-2 text-[13px] text-ink-400">{t('The firmware writes to pins. Pick the pin that is soldered to each motor.')}</p>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5">
           {Array.from({ length: motors }, (_, i) => {
             const route = circuit.motorRoutes[i];
@@ -139,10 +143,10 @@ export const RoutingPanel = () => {
             return (
               <li key={n} className="min-w-0">
                 <label className="flex items-center justify-between gap-1.5 whitespace-nowrap">
-                  <span className={route && route.pin === n ? 'text-ink-200' : 'text-warn'}>Motor {n}</span>
-                  <select aria-label={`FC pin of motor ${n}`} className="field w-[4.5rem] pr-0" disabled={!route || pins === 0} value={route?.pin || ''} onChange={(e) => actions.motorPin(n, Number(e.currentTarget.value))}>
-                    {!route?.pin && <option value="">Open</option>}
-                    {Array.from({ length: pins }, (_p, k) => <option key={k} value={k + 1}>Pin {k + 1}</option>)}
+                  <span className={route && route.pin === n ? 'text-ink-200' : 'text-warn'}>M{n}</span>
+                  <select aria-label={t('FC pin of motor {n}', { n })} className="field w-[4.5rem] pr-0" disabled={!route || pins === 0} value={route?.pin || ''} onChange={(e) => actions.motorPin(n, Number(e.currentTarget.value))}>
+                    {!route?.pin && <option value="">{t('Open')}</option>}
+                    {Array.from({ length: pins }, (_p, k) => <option key={k} value={k + 1}>{t('Pin {n}', { n: k + 1 })}</option>)}
                   </select>
                 </label>
               </li>
@@ -151,18 +155,18 @@ export const RoutingPanel = () => {
         </ul>
       </Section>
       {devices.length > 0 && (
-        <Section title="Devices">
+        <Section title={t('Devices')}>
           <ul className="grid gap-1">
             {devices.map(([key, d]) => (
               <li key={key} className="flex items-baseline justify-between gap-3">
                 <span>{DEVICE[key]}</span>
-                <span className={`text-right font-mono text-[13px] ${d.ok ? 'text-ink-200' : 'text-warn'}`}>{d.ok ? d.bus : d.note || 'Not connected'}</span>
+                <span className={`text-right font-mono text-[13px] ${d.ok ? 'text-ink-200' : 'text-warn'}`}>{d.ok ? d.bus : t(d.note)}</span>
               </li>
             ))}
           </ul>
         </Section>
       )}
-      <Section title="Wire colours" aside={<Button small tone="quiet" onClick={actions.clearWires} off={build.wires.length === 0}>Remove all wires</Button>}>
+      <Section title={t('Wire colours')} aside={<Button small tone="quiet" onClick={actions.clearWires} off={build.wires.length === 0}>{t('Remove all wires')}</Button>}>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
           {(Object.keys(NET_STYLE) as NetClass[]).map((n) => <li key={n} className="flex items-center gap-2"><Swatch net={n} />{NET_STYLE[n].label}</li>)}
         </ul>

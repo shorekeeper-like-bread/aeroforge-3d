@@ -2,49 +2,50 @@ import type { ComponentKind, ComponentSpec, PadNet } from '../engine/catalog/typ
 import { getComponent, getFrame } from '../engine/catalog/registry.ts';
 import type { DroneBuild, PadRef, Wire } from '../engine/workbench/build.ts';
 import { findPart, getSocket } from '../engine/workbench/build.ts';
+import { grouped, t } from '../i18n/index.ts';
 
-const n1 = (x: number): string => x.toLocaleString('en', { maximumFractionDigits: 1 });
+const n1 = (x: number): string => grouped(x, 1);
 
 /** Key figures of a component, the most telling first. */
 export const specRows = (s: ComponentSpec): readonly (readonly [string, string])[] => {
-  const mass = ['Mass', `${n1(s.massG)} g`] as const;
+  const mass = [t('Mass'), `${n1(s.massG)} g`] as const;
   switch (s.kind) {
     case 'frame':
-      return [['Wheelbase', `${s.wheelbaseMm} mm`], ['Props up to', `${s.maxPropInch}"`], ['Arms', String(s.arms.length)], ['Stack', s.stackPatterns.join(', ')], ['Payload limit', `${s.payloadLimitG} g`], mass];
+      return [[t('Wheelbase'), `${s.wheelbaseMm} mm`], [t('Props up to'), `${s.maxPropInch}"`], [t('Arms'), String(s.arms.length)], [t('Stack'), s.stackPatterns.join(', ')], [t('Payload limit'), `${s.payloadLimitG} g`], mass];
     case 'motor':
-      return [['Speed constant', `${s.kv} KV`], ['Peak current', `${s.maxCurrentA} A`], ['Winding', `${(s.windingResistanceOhm * 1000).toFixed(0)} mΩ`], ['Stator', `${s.statorDiameterMm} × ${s.statorHeightMm} mm`], ['Cells', `${s.minCells}S to ${s.maxCells}S`], ['Shaft', s.hub], mass];
+      return [[t('Speed constant'), `${s.kv} KV`], [t('Peak current'), `${s.maxCurrentA} A`], [t('Winding'), `${(s.windingResistanceOhm * 1000).toFixed(0)} mΩ`], ['Stator', `${s.statorDiameterMm} × ${s.statorHeightMm} mm`], [t('Cells'), t('{min}S to {max}S', { min: s.minCells, max: s.maxCells })], [t('Shaft'), s.hub], mass];
     case 'prop':
-      return [['Diameter', `${n1(s.diameterM * 1000)} mm`], ['Pitch', `${s.pitchInch}"`], ['Blades', String(s.bladeCount)], ['kT', s.thrustCoeff.toFixed(4)], ['kQ', s.torqueCoeff.toFixed(5)], ['Hub', s.hub], ['Breaks at', `${s.durabilityN} N`], mass];
+      return [[t('Diameter'), `${n1(s.diameterM * 1000)} mm`], [t('Pitch'), `${s.pitchInch}"`], [t('Blades'), String(s.bladeCount)], ['kT', s.thrustCoeff.toFixed(4)], ['kQ', s.torqueCoeff.toFixed(5)], [t('Hub'), s.hub], [t('Breaks at'), `${s.durabilityN} N`], mass];
     case 'esc':
-      return [['Continuous', `${s.continuousCurrentA} A`], ['Burst', `${s.burstCurrentA} A`], ['Channels', String(s.channels)], ['Protocol', s.protocol], ['Battery', `up to ${s.maxCells}S`], ['Mount', s.pattern === 'arm' ? 'Arm' : `${s.pattern} mm`], ['Current sensor', s.hasCurrentSensor ? 'Yes' : 'No'], mass];
+      return [[t('Continuous'), `${s.continuousCurrentA} A`], [t('Burst'), `${s.burstCurrentA} A`], [t('Channels'), String(s.channels)], [t('Protocol'), s.protocol], [t('Battery'), t('up to {cells}S', { cells: s.maxCells })], [t('Mount'), s.pattern === 'arm' ? t('On an arm') : `${s.pattern} mm`], [t('Current sensor'), s.hasCurrentSensor ? t('Yes') : t('No')], mass];
     case 'fc':
-      return [['Loop rate', `${s.loopHz} Hz`], ['Motor pins', String(s.motorPins)], ['UARTs', String(s.uarts)], ['IMUs', String(s.imuCount)], ['Watchdog', `${s.watchdogMs} ms`], ['Buses', [s.hasI2c && 'I²C', s.hasSpi && 'SPI'].filter(Boolean).join(', ') || 'None'], ['OSD chip', s.hasOsd ? 'Yes' : 'No'], ['Barometer', s.hasBaro ? 'Yes' : 'No'], mass];
+      return [[t('Loop rate'), `${s.loopHz} Hz`], [t('Motor pins'), String(s.motorPins)], [t('UARTs'), String(s.uarts)], [t('IMUs'), String(s.imuCount)], ['Watchdog', `${s.watchdogMs} ms`], [t('Buses'), [s.hasI2c && 'I²C', s.hasSpi && 'SPI'].filter(Boolean).join(', ') || t('None')], [t('OSD chip'), s.hasOsd ? t('Yes') : t('No')], [t('Barometer'), s.hasBaro ? t('Yes') : t('No')], mass];
     case 'pdb':
-      return [['Rated', `${s.maxCurrentA} A`], ['Outputs', '5 V and 12 V'], ['Mount', `${s.pattern} mm`], mass];
+      return [[t('Rated'), `${s.maxCurrentA} A`], [t('Outputs'), t('5 V and 12 V')], [t('Mount'), `${s.pattern} mm`], mass];
     case 'rx':
-      return [['Link', s.link], ['Latency', `${s.latencyMs} ms`], ['Range', `${n1(s.rangeM / 1000)} km`], mass];
+      return [[t('Radio link'), s.link], [t('Latency'), `${s.latencyMs} ms`], [t('Range'), `${n1(s.rangeM / 1000)} km`], mass];
     case 'battery':
-      return [['Pack', `${s.cells}S ${s.chemistry}`], ['Capacity', `${s.capacityMah} mAh`], ['Discharge', `${s.cRating}C`], ['Nominal', `${n1(s.nominalV)} V`], ['Resistance', `${(s.internalResistanceOhm * 1000).toFixed(1)} mΩ`], mass];
+      return [[t('Pack'), `${s.cells}S ${s.chemistry}`], [t('Capacity'), `${s.capacityMah} mAh`], [t('Discharge'), `${s.cRating}C`], [t('Nominal'), `${n1(s.nominalV)} V`], [t('Resistance'), `${(s.internalResistanceOhm * 1000).toFixed(1)} mΩ`], mass];
     case 'gps':
-      return [['Rate', `${s.rateHz} Hz`], ['Delay', `${(s.latencyS * 1000).toFixed(0)} ms`], ['Open sky', `±${s.openSkySigmaM} m`], mass];
+      return [[t('Rate'), `${s.rateHz} Hz`], [t('Delay'), `${(s.latencyS * 1000).toFixed(0)} ms`], [t('Open sky'), `±${s.openSkySigmaM} m`], mass];
     case 'baro':
-      return [['Noise', `±${(s.noiseM * 100).toFixed(0)} cm`], mass];
+      return [[t('Noise'), `±${(s.noiseM * 100).toFixed(0)} cm`], mass];
     case 'flow':
-      return [['Range finder', `${s.maxRangeM} m`], ['Flow works to', `${s.maxFlowHeightM} m`], mass];
+      return [[t('Range finder'), `${s.maxRangeM} m`], [t('Flow works to'), `${s.maxFlowHeightM} m`], mass];
     case 'lidar':
-      return [['Range', `${s.maxRangeM} m`], ['Scan', `${s.scanHz} Hz`], ['Rings', String(s.elevationsDeg.length)], ['Noise', `±${(s.rangeNoiseM * 100).toFixed(0)} cm`], mass];
+      return [[t('Range'), `${s.maxRangeM} m`], [t('Scan'), `${s.scanHz} Hz`], [t('Rings'), String(s.elevationsDeg.length)], [t('Noise'), `±${(s.rangeNoiseM * 100).toFixed(0)} cm`], mass];
     case 'sonar':
-      return [['Range', `${s.maxRangeM} m`], ['Heads', '4'], mass];
+      return [[t('Range'), `${s.maxRangeM} m`], [t('Heads'), '4'], mass];
     case 'camera':
-      return [['Field of view', `${s.fovDeg}°`], ['Latency', `${s.latencyMs} ms`], ['Video', s.analog ? 'Analog' : 'Digital'], ['Mount', s.gimbal ? '2-axis gimbal' : `Tilt to ${s.maxTiltDeg}°`], mass];
+      return [[t('Field of view'), `${s.fovDeg}°`], [t('Latency'), `${s.latencyMs} ms`], [t('Video'), s.analog ? t('Analog') : t('Digital')], [t('Mount'), s.gimbal ? t('2-axis gimbal') : t('Tilt to {deg}°', { deg: s.maxTiltDeg })], mass];
     case 'vtx':
-      return [['Power', `${s.powerLevelsMw[0]} to ${s.powerLevelsMw.at(-1)} mW`], mass];
+      return [[t('Power'), t('{min} to {max} mW', { min: s.powerLevelsMw[0]!, max: s.powerLevelsMw.at(-1)! })], mass];
     case 'antenna':
-      return [['Gain', `${s.gainDbi} dBi`], ['Style', s.style === 'pagoda' ? 'RHCP pagoda' : 'RHCP stubby'], mass];
+      return [[t('Gain'), `${s.gainDbi} dBi`], [t('Style'), s.style === 'pagoda' ? 'RHCP pagoda' : 'RHCP stubby'], mass];
     case 'cargo':
-      return [['Parcel', `${s.payloadMassG} g`], ['Release', 'Electromagnet'], mass];
+      return [[t('Parcel'), `${s.payloadMassG} g`], [t('Release'), t('Electromagnet')], mass];
     case 'led':
-      return [['LEDs', String(s.leds)], mass];
+      return [[t('LEDs'), String(s.leds)], mass];
     case 'buzzer':
       return [mass];
   }
@@ -56,9 +57,9 @@ export const cardLine = (s: ComponentSpec): string => {
   switch (s.kind) {
     case 'frame': return `${s.wheelbaseMm} mm · ${mass}`;
     case 'motor': return `${s.kv} KV · ${s.maxCurrentA} A`;
-    case 'prop': return `${s.bladeCount} blades · ${s.hub}`;
+    case 'prop': return t('{count} blades · {hub}', { count: s.bladeCount, hub: s.hub });
     case 'esc': return `${s.continuousCurrentA}/${s.burstCurrentA} A · ${s.protocol}`;
-    case 'fc': return `${s.motorPins} pins · ${s.uarts} UART · ${s.loopHz} Hz`;
+    case 'fc': return t('{pins} pins · {uarts} UART · {hz} Hz', { pins: s.motorPins, uarts: s.uarts, hz: s.loopHz });
     case 'rx': return `${n1(s.rangeM / 1000)} km · ${s.latencyMs} ms`;
     case 'battery': return `${s.capacityMah} mAh · ${mass}`;
     case 'lidar': case 'sonar': case 'flow': return `${s.maxRangeM} m · ${mass}`;
@@ -68,8 +69,8 @@ export const cardLine = (s: ComponentSpec): string => {
 };
 
 const KIND: Record<ComponentKind, string> = {
-  frame: 'Frame', motor: 'Motor', prop: 'Propeller', esc: 'ESC', fc: 'Flight controller', pdb: 'Power board', rx: 'Receiver', battery: 'Battery', gps: 'GPS and compass',
-  baro: 'Barometer', flow: 'Flow sensor', lidar: 'LiDAR', sonar: 'Proximity ring', camera: 'Camera', vtx: 'Video transmitter', antenna: 'Antenna', cargo: 'Cargo pod', led: 'LED strip', buzzer: 'Buzzer',
+  frame: t('Frame'), motor: t('Motor'), prop: t('Propeller'), esc: 'ESC', fc: t('Flight controller'), pdb: t('Power board'), rx: t('Receiver'), battery: t('Battery'), gps: t('GPS and compass'),
+  baro: t('Barometer'), flow: t('Flow sensor'), lidar: 'LiDAR', sonar: t('Proximity ring'), camera: t('Camera'), vtx: t('Video transmitter'), antenna: t('Antenna'), cargo: t('Cargo pod'), led: t('LED strip'), buzzer: t('Buzzer'),
 };
 
 export const kindName = (k: ComponentKind): string => KIND[k];
@@ -78,16 +79,24 @@ export const kindName = (k: ComponentKind): string => KIND[k];
 export const shortName = (socketId: string): string => {
   const [head, n] = socketId.split(':');
   switch (head) {
-    case 'motor': return `Motor ${n}`;
-    case 'prop': return `Prop ${n}`;
+    case 'motor': return t('Motor {n}', { n: n! });
+    case 'prop': return t('Prop {n}', { n: n! });
     case 'esc': return n === 'stack' ? 'ESC' : `ESC ${n}`;
     case 'fc': return 'FC';
     case 'pdb': return 'PDB';
-    case 'rx': return 'Receiver';
+    case 'rx': return t('Receiver');
     case 'vtx': return 'VTX';
     case 'gps': return 'GPS';
     case 'lidar': return 'LiDAR';
-    case 'led': return 'LEDs';
+    case 'led': return t('LEDs');
+    case 'baro': return t('Baro');
+    case 'flow': return t('Flow');
+    case 'sonar': return t('Sonar');
+    case 'camera': return t('Camera');
+    case 'antenna': return t('Antenna');
+    case 'cargo': return t('Cargo');
+    case 'buzzer': return t('Buzzer');
+    case 'battery': return t('Battery');
     default: return head!.charAt(0).toUpperCase() + head!.slice(1);
   }
 };
@@ -102,12 +111,12 @@ export const partName = (build: DroneBuild, id: string): string => {
 
 export const padName = (r: PadRef): string => `${shortName(r.part)} ${r.pad}`;
 
-export const wireName = (w: Wire): string => `${padName(w.a)} to ${padName(w.b)}`;
+export const wireName = (w: Wire): string => t('{a} to {b}', { a: padName(w.a), b: padName(w.b) });
 
 const NET: Record<PadNet, string> = {
-  VBAT: 'battery voltage', GND: 'ground', '5V': '5 V', '12V': '12 V', MOTOR_OUT: 'motor signal out', ESC_SIG: 'motor signal in', PHASE_OUT: 'motor phases out', PHASE_IN: 'motor phases in',
-  UART_TX: 'UART transmit', UART_RX: 'UART receive', SDA: 'I²C data', SCL: 'I²C clock', SPI: 'SPI bus', VID_IN: 'video in', VID_OUT: 'video out', CURR_OUT: 'current sensor out',
-  CURR_IN: 'current sensor in', PWM_OUT: 'servo out', PWM_IN: 'servo in', LED_OUT: 'LED data out', LED_IN: 'LED data in', BUZ_OUT: 'buzzer out', BUZ_IN: 'buzzer in', RF: 'antenna',
+  VBAT: t('battery voltage'), GND: t('ground'), '5V': '5 V', '12V': '12 V', MOTOR_OUT: t('motor signal out'), ESC_SIG: t('motor signal in'), PHASE_OUT: t('motor phases out'), PHASE_IN: t('motor phases in'),
+  UART_TX: t('UART transmit'), UART_RX: t('UART receive'), SDA: t('I²C data'), SCL: t('I²C clock'), SPI: t('SPI bus'), VID_IN: t('video in'), VID_OUT: t('video out'), CURR_OUT: t('current sensor out'),
+  CURR_IN: t('current sensor in'), PWM_OUT: t('servo out'), PWM_IN: t('servo in'), LED_OUT: t('LED data out'), LED_IN: t('LED data in'), BUZ_OUT: t('buzzer out'), BUZ_IN: t('buzzer in'), RF: t('antenna'),
 };
 
 export const netName = (n: PadNet): string => NET[n];

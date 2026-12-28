@@ -51,6 +51,17 @@ const confine = (contents) => {
   contents.on('will-attach-webview', (event) => event.preventDefault());
 };
 
+const CRASH = {
+  en: {
+    message: 'The studio stopped working', buttons: ['Restart', 'Quit'],
+    detail: 'Reason: {reason}. Your drone and your programs are saved. If this happened right after flashing a program, it probably used up the memory.',
+  },
+  vi: {
+    message: 'Ứng dụng đã ngừng hoạt động', buttons: ['Khởi động lại', 'Thoát'],
+    detail: 'Lý do: {reason}. Drone và chương trình của bạn đã được lưu. Nếu việc này xảy ra ngay sau khi nạp chương trình, có lẽ chương trình đó đã dùng hết bộ nhớ.',
+  },
+};
+
 /** @type {BrowserWindow | null} */
 let window = null;
 
@@ -75,13 +86,17 @@ const open = () => {
     else return;
     event.preventDefault();
   });
+  // The page cannot be asked any more once it is gone.
+  /** @type {'en' | 'vi'} */
+  let language = 'en';
+  webContents.on('did-finish-load', async () => {
+    language = (await webContents.executeJavaScript('document.documentElement.lang')) === 'vi' ? 'vi' : 'en';
+  });
   // A program that eats all memory takes the page with it. In a browser one would reload the tab.
   webContents.on('render-process-gone', async (_, { reason }) => {
     if (reason === 'clean-exit' || !window) return;
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'error', title: 'AEROFORGE-3D', message: 'The studio stopped working', buttons: ['Restart', 'Quit'], defaultId: 0, cancelId: 1, noLink: true,
-      detail: `Reason: ${reason}. Your drone and your programs are saved. If this happened right after flashing a program, it probably used up the memory.`,
-    });
+    const { message, buttons, detail } = CRASH[language];
+    const { response } = await dialog.showMessageBox(window, { type: 'error', title: 'AEROFORGE-3D', message, buttons, detail: detail.replace('{reason}', reason), defaultId: 0, cancelId: 1, noLink: true });
     if (response === 0) webContents.reload();
     else app.quit();
   });

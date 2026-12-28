@@ -1,6 +1,7 @@
 import type { RecordRing } from '../engine/sim/telemetry.ts';
 import { TEL_HZ } from '../engine/sim/telemetry.ts';
 import type { Playback } from '../engine/sim/playback.ts';
+import { t } from '../i18n/index.ts';
 import { PlotCanvas, ticks } from '../ui/plot.ts';
 import type { Chart } from './blackbox.ts';
 import { oldest, windowEnd } from './blackbox.ts';
@@ -135,7 +136,7 @@ export class Scope {
     const x0 = x1 - span;
     // Live the axis counts back from now. In the past it shows the clock of the flight, as the console does.
     const xTicks = live ? ticks(-span, 0, 5).map((t) => x1 + t) : ticks(Math.max(0, x0), x1, 5);
-    const xLabel = (x: number): string => (live ? (Math.abs(x - x1) < 1e-6 ? 'now' : `−${short(x1 - x)} s`) : `${short(x)} s`);
+    const xLabel = (x: number): string => (live ? (Math.abs(x - x1) < 1e-6 ? t('now') : `−${short(x1 - x)} s`) : `${short(x)} s`);
     for (const { chart, surface, legend, seen } of this.charts) {
       if (!seen) continue;
       const e = extent.get(chart.scale)!;
@@ -146,6 +147,6 @@ export class Scope {
       });
       if (numbers) chart.lines.forEach((l, i) => (legend.children[i]!.lastElementChild!.textContent = number(l.read(data, ring.offset(cursor ?? last)), chart.digits)));
     }
-    when.textContent = cursor === null ? '' : `at ${(cursor / TEL_HZ).toFixed(3)} s`;
+    when.textContent = cursor === null ? '' : t('at {time} s', { time: (cursor / TEL_HZ).toFixed(3) });
   }
 }

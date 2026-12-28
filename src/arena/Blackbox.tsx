@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyse } from '../app/analysis.ts';
 import { useBuild } from '../app/buildStore.ts';
 import { saveText } from '../app/files.ts';
+import { t } from '../i18n/index.ts';
 import { Button, Select } from '../ui/controls.tsx';
 import { useRovingFocus } from '../ui/roving.ts';
 import { arena, playback, useArena } from './arenaStore.ts';
@@ -12,7 +13,8 @@ import type { ScopeChart } from './scope.ts';
 import { Scope } from './scope.ts';
 
 export const SPANS = [2, 5, 15, 60] as const;
-const NAMES: Record<Group, string> = { attitude: 'Attitude', motors: 'Motors', power: 'Battery', temperature: 'ESC heat', program: 'Program' };
+const NAMES: Record<Group, string> = { attitude: t('Attitude'), motors: t('Motors'), power: t('Battery'), temperature: t('ESC heat'), program: t('Program') };
+const [PLOT_BEFORE, PLOT_AFTER] = t('Values that the program sends with {code} get a chart here.', { code: '__CODE__' }).split('__CODE__');
 
 const Figure = ({ chart, scope }: { chart: Chart; scope: Scope }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -44,7 +46,7 @@ const Figure = ({ chart, scope }: { chart: Chart; scope: Scope }) => {
         <canvas
           ref={canvas}
           role="img"
-          aria-label={`${chart.title} over time. The time line above moves through the record.`}
+          aria-label={t('{title} over time. The time line above moves through the record.', { title: chart.title })}
           className="absolute inset-0 size-full cursor-crosshair touch-pan-y select-none"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
@@ -83,22 +85,22 @@ export const Blackbox = () => {
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="blackbox">
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-        <div ref={bar} role="toolbar" aria-label="Charts" focusgroup="toolbar wrap" className="flex flex-wrap gap-1">
+        <div ref={bar} role="toolbar" aria-label={t('Charts')} focusgroup="toolbar wrap" className="flex flex-wrap gap-1">
           {GROUPS.map((g) => (
             <button key={g} type="button" aria-pressed={groups[g]} className="h-7 rounded-md border border-ink-600 px-2.5 text-[13px] text-ink-300 aria-pressed:border-ink-500 aria-pressed:bg-ink-700 aria-pressed:text-ink-100 [@media(hover:hover)]:hover:text-ink-100" onClick={() => arena.setChart(g, !groups[g])}>{NAMES[g]}</button>
           ))}
         </div>
         <span ref={when} data-testid="blackbox-at" className="ml-auto font-mono text-[13px] text-ink-300 tabular-nums" />
-        <Select label="Time on display" hideLabel className="w-28" value={span} onChange={(e) => arena.setSpan(Number(e.currentTarget.value))}>
-          {SPANS.map((s) => <option key={s} value={s}>{s} seconds</option>)}
+        <Select label={t('Time on display')} hideLabel className="w-28" value={span} onChange={(e) => arena.setSpan(Number(e.currentTarget.value))}>
+          {SPANS.map((s) => <option key={s} value={s}>{t('{seconds} seconds', { seconds: s })}</option>)}
         </Select>
-        <Button small icon="save" data-testid="save-csv" off={!ring} title="The whole record, up to 60 seconds at 500 rows per second" onClick={() => ring && saveText(`blackbox_${name.replace(/[^\p{L}\p{N}]+/gu, '_')}.csv`, toCsv(ring, model, plots), 'text/csv')}>CSV</Button>
+        <Button small icon="save" data-testid="save-csv" off={!ring} title={t('The whole record, up to 60 seconds at 500 rows per second')} onClick={() => ring && saveText(`blackbox_${name.replace(/[^\p{L}\p{N}]+/gu, '_')}.csv`, toCsv(ring, model, plots), 'text/csv')}>CSV</Button>
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 @2xl:grid-cols-2 @6xl:grid-cols-3">
           {shown.map((c) => <Figure key={c.id} chart={c} scope={scope} />)}
         </div>
-        {groups.program && plots.length === 0 && <p className="pt-2 text-[13px] text-ink-400">Values that the program sends with <code className="font-mono">api.plot('name', value)</code> get a chart here.</p>}
+        {groups.program && plots.length === 0 && <p className="pt-2 text-[13px] text-ink-400">{PLOT_BEFORE}<code className="font-mono">api.plot('name', value)</code>{PLOT_AFTER}</p>}
       </div>
     </div>
   );
