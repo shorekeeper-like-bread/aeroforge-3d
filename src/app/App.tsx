@@ -97,7 +97,7 @@ export const App = () => {
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-stretch gap-4 border-b border-ink-700 bg-ink-950 px-4">
         <p className="flex shrink-0 items-center gap-2 font-display text-[19px] font-bold tracking-tight whitespace-nowrap text-ink-100 max-sm:hidden">
-          <img src="/favicon.svg" alt="" className="size-6" /><span className="max-lg:sr-only">AEROFORGE-3D</span>
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-6" /><span className="max-lg:sr-only">AEROFORGE-3D</span>
         </p>
         <div ref={tabs} role="tablist" aria-label="Workspaces" focusgroup="tablist nomemory" className="flex shrink-0">
           {TABS.map((t) => (

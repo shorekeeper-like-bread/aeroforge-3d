@@ -1,5 +1,15 @@
 # AEROFORGE-3D
 
+[![Live demo](https://img.shields.io/badge/live_demo-open-2ea44f)](https://shorekeeper-like-bread.github.io/aeroforge-3d/)
+
+**[Try it in your browser](https://shorekeeper-like-bread.github.io/aeroforge-3d/)**: a desktop computer with a graphics card and a keyboard is best.
+
+![Flying the drone through the procedural city](docs/images/flight.webp)
+
+| Build and wire it | Write its firmware |
+|---|---|
+| ![Workbench with a 5 inch quadcopter](docs/images/workbench.webp) | ![Firmware editor beside the test stand](docs/images/firmware.webp) |
+
 A drone engineering studio in the browser. Build a multirotor from 45 real parts, solder every wire, write its flight
 controller firmware in TypeScript, test it on a bench and fly it through a procedural city. The three workspaces are one
 machine: a battery slid 8 mm back changes the inertia tensor the controller has to fight, and a motor soldered to the wrong
