@@ -8,7 +8,7 @@ import { CHANNELS, readAxis } from './gamepad.ts';
 import { pads, usePad } from './input.ts';
 
 const KEYS: readonly (readonly [keys: string, what: string])[] = [
-  ['W S', 'Throttle'], ['A D', 'Yaw'], ['↑ ↓', 'Pitch'], ['← →', 'Roll'], ['Shift', 'Full stick travel'], ['Q', 'Arm, disarm'], ['R', 'Repair and reset'],
+  ['Q E', 'Up, down'], ['W S', 'Forward, back'], ['A D', 'Left, right'], ['← →', 'Turn'], ['Shift', 'Full stick travel'], ['T', 'Arm, disarm'], ['R', 'Repair and reset'],
   ['1 – 4', 'AUX switches'], ['C', 'Next camera'], ['Space', 'Pause, play'], [', .', 'One picture back, on'], ['L', 'Back to live'],
 ];
 const NAMES: Record<Channel, string> = { throttle: 'Throttle', yaw: 'Yaw', pitch: 'Pitch', roll: 'Roll' };

@@ -22,7 +22,7 @@ const RETURN = 8;
 const CLIMB = 0.45;
 
 const PAIRS: Readonly<Record<Channel, readonly [minus: string, plus: string]>> = {
-  throttle: ['KeyS', 'KeyW'], yaw: ['KeyA', 'KeyD'], pitch: ['ArrowUp', 'ArrowDown'], roll: ['ArrowLeft', 'ArrowRight'],
+  throttle: ['KeyE', 'KeyQ'], yaw: ['ArrowLeft', 'ArrowRight'], pitch: ['KeyW', 'KeyS'], roll: ['KeyA', 'KeyD'],
 };
 
 export const STICK_KEYS: ReadonlySet<string> = new Set(Object.values(PAIRS).flat());

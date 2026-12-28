@@ -129,9 +129,9 @@ test('build, rewire, flash and fly a drone', async ({ page }) => {
   await openArena(page);
   await page.getByTestId('arena-arm').click();
   await expect(page.getByTestId('arena-phase')).toHaveText('Armed');
-  await page.keyboard.down('w');
+  await page.keyboard.down('q');
   await expect.poll(async () => Math.max(...(await newest(page, [TEL.att, TEL.att + 1])).map(Math.abs)), { timeout: 20_000, intervals: [50] }).toBeGreaterThan(0.8);
-  await page.keyboard.up('w');
+  await page.keyboard.up('q');
 
   await tab(page, 'firmware').click();
   await expect(page.getByTestId('editor')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
@@ -145,17 +145,22 @@ test('build, rewire, flash and fly a drone', async ({ page }) => {
   const from = await stats(page);
   await page.getByTestId('arena-arm').click();
   await expect(page.getByTestId('arena-phase')).toHaveText('Armed');
-  await page.keyboard.down('w');
+  await page.keyboard.down('q');
   await page.waitForTimeout(2000);
-  await page.keyboard.up('w');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.up('q');
+  await page.keyboard.down('w');
   let calls = 0;
   await expect.poll(async () => {
     const now = await stats(page);
     calls = Math.max(calls, now.calls);
     return now.frames - from.frames;
   }, { timeout: 60_000 }).toBeGreaterThan(240);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
+  // The tab was clicked last; it must not keep the arrow keys for itself.
+  const heading = (await newest(page, [TEL.att + 2]))[0]!;
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await newest(page, [TEL.att + 2]))[0]! - heading, { timeout: 20_000 }).toBeGreaterThan(0.3);
+  await page.keyboard.up('ArrowRight');
   expect(calls).toBeGreaterThan(20);
   expect(calls).toBeLessThan(150);
 
@@ -170,9 +175,9 @@ test('crash, pause, scrub back, read the Blackbox and recover', async ({ page })
   await preset(page, /5" Freestyle Quad/);
   await openArena(page);
   await page.getByTestId('arena-arm').click();
-  await page.keyboard.down('w');
+  await page.keyboard.down('q');
   await expect.poll(async () => (await newest(page, [TEL.agl]))[0]!, { timeout: 30_000 }).toBeGreaterThan(15);
-  await page.keyboard.up('w');
+  await page.keyboard.up('q');
   await page.locator('#arena-faults').click();
   await page.getByTestId('kill-1').click();
   await expect(page.getByTestId('kill-1')).toHaveText('M1 dead');
@@ -225,9 +230,9 @@ test('crash, pause, scrub back, read the Blackbox and recover', async ({ page })
   expect(height).toBeLessThan(0.5);
   // The repaired drone flies again.
   await page.getByTestId('arena-arm').click();
-  await page.keyboard.down('w');
+  await page.keyboard.down('q');
   await expect.poll(async () => (await newest(page, [TEL.agl]))[0]!, { timeout: 30_000 }).toBeGreaterThan(5);
-  await page.keyboard.up('w');
+  await page.keyboard.up('q');
 });
 
 test('a program that hangs in flight restarts the flight controller, not the page', async ({ page }) => {

@@ -40,7 +40,7 @@ which costs about 34 µs per tick instead of 3.
 ## First flight in a minute
 
 1. **Workbench**: click a starter build, for example *5" Freestyle Quad*.
-2. **Flight arena**: press `Q` to arm, hold `W` to climb. Let go and the drone holds its height; the arrow keys tilt it.
+2. **Flight arena**: press `T` to arm, hold `Q` to climb. Let go and the drone holds its height; `W` `A` `S` `D` fly it around, `E` brings it down.
 3. Press `Space` to stop time, drag the time line back and open the **Blackbox** with the chart button.
 
 A drone gets the firmware template that suits its parts until you flash your own.
@@ -156,12 +156,12 @@ time, overshoot and a verdict.
 
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
-| `W` `S` | throttle | `Space` | pause, play |
-| `A` `D` | yaw | `,` `.` | one picture back, on (with `Shift`: 2 ms) |
-| arrows | pitch and roll | `L` | back to live |
-| `Shift` | full stick travel | `C` | next camera |
-| `Q` | arm, disarm | `R` | repair and return to the helipad |
-| `1`…`4` | AUX switches | | |
+| `Q` `E` | up, down (throttle) | `Space` | pause, play |
+| `W` `S` | forward, back (pitch) | `,` `.` | one picture back, on (with `Shift`: 2 ms) |
+| `A` `D` | left, right (roll) | `L` | back to live |
+| `←` `→` | turn (yaw) | `C` | next camera |
+| `Shift` | full stick travel | `R` | repair and return to the helipad |
+| `T` | arm, disarm | `1`…`4` | AUX switches |
 
 On-screen sticks are in the *Fly* panel (Mode 2: throttle and yaw left). Game controllers and USB radios work as soon as they are
 plugged in; axes, direction, deadband and calibration are in the same panel. On a standard gamepad *Menu* arms, *View* changes the

@@ -20,19 +20,19 @@ describe('throttle that suits a program', () => {
 });
 
 describe('keyboard sticks', () => {
-  it('keeps the throttle at zero until W is pressed, then springs to half stick', () => {
+  it('keeps the throttle at zero until Q is pressed, then springs to half stick', () => {
     const p = new Pilot();
     run(p, 1);
     expect(p.out.throttle).toBe(0);
-    p.press('KeyS');
+    p.press('KeyE');
     run(p, 1);
-    p.release('KeyS');
+    p.release('KeyE');
     run(p, 1);
     expect(p.out.throttle).toBe(0);
-    p.press('KeyW');
+    p.press('KeyQ');
     run(p, 1);
     expect(p.out.throttle).toBeCloseTo(0.75, 6);
-    p.release('KeyW');
+    p.release('KeyQ');
     run(p, 1);
     expect(p.out.throttle).toBeCloseTo(0.5, 6);
     p.cut();
@@ -40,10 +40,10 @@ describe('keyboard sticks', () => {
     expect(p.out.throttle).toBe(0);
   });
 
-  it('pushes the nose down with the arrow up and doubles the travel with Shift', () => {
+  it('flies forward with W, turns with the arrows and doubles the travel with Shift', () => {
     const p = new Pilot();
-    p.press('ArrowUp');
-    p.press('KeyD');
+    p.press('KeyW');
+    p.press('ArrowRight');
     run(p, 1);
     expect(p.out.pitch).toBeCloseTo(-0.5, 6);
     expect(p.out.yaw).toBeCloseTo(0.5, 6);
@@ -52,13 +52,33 @@ describe('keyboard sticks', () => {
     expect(p.out.pitch).toBeCloseTo(-1, 6);
   });
 
+  it('moves with W A S D and climbs or sinks with Q and E', () => {
+    const after = (code: string): StickValues => {
+      const p = new Pilot();
+      p.press('KeyQ');
+      run(p, 0.5);
+      p.release('KeyQ');
+      p.press(code);
+      run(p, 1);
+      return p.out;
+    };
+    const rest = { throttle: 0.5, yaw: 0, pitch: 0, roll: 0 };
+    expect(after('KeyW')).toEqual({ ...rest, pitch: -0.5 });
+    expect(after('KeyS')).toEqual({ ...rest, pitch: 0.5 });
+    expect(after('KeyA')).toEqual({ ...rest, roll: -0.5 });
+    expect(after('KeyD')).toEqual({ ...rest, roll: 0.5 });
+    expect(after('ArrowLeft')).toEqual({ ...rest, yaw: -0.5 });
+    expect(after('KeyQ')).toEqual({ ...rest, throttle: 0.75 });
+    expect(after('KeyE')).toEqual({ ...rest, throttle: 0.25 });
+  });
+
   it('cancels opposite keys and forgets everything when the window loses the keyboard', () => {
     const p = new Pilot();
-    p.press('ArrowLeft');
-    p.press('ArrowRight');
+    p.press('KeyA');
+    p.press('KeyD');
     run(p, 1);
     expect(p.out.roll).toBe(0);
-    p.release('ArrowLeft');
+    p.release('KeyA');
     run(p, 1);
     expect(p.out.roll).toBeGreaterThan(0.4);
     p.releaseAll();
@@ -69,21 +89,21 @@ describe('keyboard sticks', () => {
   it('leaves the throttle where it is in the other mode and never leaves 0 to 1', () => {
     const p = new Pilot();
     p.mode = 'stay';
-    p.press('KeyW');
+    p.press('KeyQ');
     run(p, 1);
     const at = p.out.throttle;
     expect(at).toBeGreaterThan(0.15);
-    p.release('KeyW');
+    p.release('KeyQ');
     run(p, 2);
     expect(p.out.throttle).toBeCloseTo(at, 9);
-    p.press('KeyW');
+    p.press('KeyQ');
     run(p, 20);
     expect(p.out.throttle).toBe(1);
   });
 
   it('lets an on-screen stick win over keys and gives back control', () => {
     const p = new Pilot();
-    p.press('ArrowRight');
+    p.press('KeyD');
     p.hold('roll', -0.8);
     run(p, 0.5);
     expect(p.out.roll).toBe(-0.8);

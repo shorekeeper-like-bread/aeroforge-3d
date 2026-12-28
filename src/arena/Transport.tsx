@@ -58,7 +58,7 @@ export const Transport = () => {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-700 bg-ink-950 px-3 py-1.5">
       <div className="flex items-center gap-1.5">
-        <Button data-testid="arena-arm" tone={on ? 'danger' : 'solid'} icon="bolt" off={!running} className="w-26" title="Q" onClick={() => arena.arm(!on)}>{on ? 'Disarm' : 'Arm'}</Button>
+        <Button data-testid="arena-arm" tone={on ? 'danger' : 'solid'} icon="bolt" off={!running} className="w-26" title="T" onClick={() => arena.arm(!on)}>{on ? 'Disarm' : 'Arm'}</Button>
         <Button data-testid="respawn" tone={damaged ? 'solid' : 'plain'} icon="wrench" off={!running} title="Repair everything and go back to the helipad (R)" onClick={arena.respawn}>{damaged ? 'Repair' : 'Reset'}</Button>
       </div>
       <div role="group" aria-label="Time" className="flex min-w-72 flex-1 items-center gap-1">

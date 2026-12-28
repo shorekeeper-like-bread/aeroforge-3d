@@ -64,7 +64,7 @@ const PRESSABLE = 'button, a, input, summary, [role="tab"]';
 
 const COMMANDS: Readonly<Record<string, () => void>> = {
   Space: () => playback.toggle(),
-  KeyQ: () => arena.arm(!useArena.getState().sticks.arm),
+  KeyT: () => arena.arm(!useArena.getState().sticks.arm),
   KeyR: () => arena.respawn(),
   KeyC: () => arena.nextScreen(),
   KeyL: () => playback.goLive(),
@@ -82,6 +82,11 @@ const values: StickValues = { throttle: 0, yaw: 0, pitch: 0, roll: 0 };
 /** Buttons of the standard layout. */
 const BUTTON = { a: 0, b: 1, lb: 4, rb: 5, view: 8, menu: 9 } as const;
 
+/** Who flies with the letters also wants to turn with the arrows: a tab that was clicked before must not keep them. */
+const release = (at: Element): void => {
+  if (at instanceof HTMLElement && at.matches(ARROWS)) at.blur();
+};
+
 /** Listens until the returned function is called. */
 export const listen = (): (() => void) => {
   const stop = new AbortController();
@@ -95,12 +100,14 @@ export const listen = (): (() => void) => {
     if (STICK_KEYS.has(e.code)) {
       if (e.code.startsWith('Arrow') && at.matches(ARROWS)) return;
       e.preventDefault();
+      release(at);
       pilot.press(e.code);
       return;
     }
     const command = COMMANDS[e.code];
     if (!command || (e.repeat && !REPEATING.has(e.code)) || (e.code === 'Space' && at.matches(PRESSABLE))) return;
     e.preventDefault();
+    if (e.code === 'KeyT') release(at);
     command();
   };
   window.addEventListener('keydown', on, { signal });
@@ -133,7 +140,7 @@ export const listen = (): (() => void) => {
     const pressed = found.buttons.map((b) => b.pressed);
     if (found.mapping === 'standard') {
       const hit = (i: number): boolean => pressed[i] === true && buttons[i] !== true;
-      if (hit(BUTTON.menu)) COMMANDS.KeyQ!();
+      if (hit(BUTTON.menu)) COMMANDS.KeyT!();
       if (hit(BUTTON.view)) COMMANDS.KeyC!();
       if (hit(BUTTON.a)) COMMANDS.Space!();
       if (hit(BUTTON.b)) COMMANDS.KeyR!();
